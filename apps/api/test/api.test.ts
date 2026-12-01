@@ -212,3 +212,19 @@ describe('configurações e painel FloripaShort', () => {
     expect(((await r.json()) as { slug: string }).slug).toBe('deck-cia-2');
   });
 });
+
+describe('CORS', () => {
+  const origem = async (o: string) => {
+    const r = await app.request('/api/eu', { method: 'OPTIONS', headers: { Origin: o, 'Access-Control-Request-Method': 'GET' } }, env);
+    return r.headers.get('Access-Control-Allow-Origin');
+  };
+
+  it('aceita o app em qualquer conta workers.dev (padrão do wrangler.jsonc) e recusa o resto', async () => {
+    env = montarEnv({ CORS_ORIGINS: 'https://crm-web.*.workers.dev,https://*-crm-web.*.workers.dev,http://localhost:5173' });
+    expect(await origem('https://crm-web.minha-conta.workers.dev')).toBe('https://crm-web.minha-conta.workers.dev');
+    expect(await origem('https://a1b2c3d4-crm-web.minha-conta.workers.dev')).toBe('https://a1b2c3d4-crm-web.minha-conta.workers.dev');
+    expect(await origem('http://localhost:5173')).toBe('http://localhost:5173');
+    expect(await origem('https://crm-web.evil.com')).toBeNull();
+    expect(await origem('https://crm-web.a.b.workers.dev')).toBeNull();
+  });
+});

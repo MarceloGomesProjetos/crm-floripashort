@@ -1,10 +1,11 @@
 // App (PWA) do CRM, Worker "crm-web". Só arquivos estáticos; a API é o Worker "crm-api".
+// O build abaixo roda antes de cada deploy (as dependências já devem estar instaladas com `npm ci` na raiz).
 {
   "name": "crm-web",
   "compatibility_date": "2025-01-01",
   "previews": {},
   "build": {
-    "command": "npm ci && npm run build -w apps/web",
+    "command": "npm run build -w apps/web",
     "cwd": "../.."
   },
   "assets": {

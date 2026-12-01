@@ -1,6 +1,13 @@
-/** URL da API (Worker crm-api). VITE_API_URL sobrescreve; sem ela, produção usa o Worker e dev usa localhost. */
-const PADRAO = import.meta.env.PROD ? 'https://crm-api.marcelo-gomes.workers.dev' : 'http://localhost:8787';
-export const BASE_URL = (import.meta.env.VITE_API_URL || PADRAO).replace(/\/$/, '');
+/**
+ * URL da API (Worker crm-api). VITE_API_URL sobrescreve. Sem ela, em produção o app deduz a API pelo próprio endereço:
+ * crm-web.<conta>.workers.dev (ou <versão>-crm-web.<conta>.workers.dev) → crm-api.<conta>.workers.dev.
+ */
+function urlPadrao(): string {
+  if (!import.meta.env.PROD) return 'http://localhost:8787';
+  const m = /^(?:[a-z0-9-]+-)?crm-web\.([a-z0-9-]+\.workers\.dev)$/i.exec(location.hostname);
+  return m ? `https://crm-api.${m[1]}` : `${location.origin}`;
+}
+export const BASE_URL = (import.meta.env.VITE_API_URL || urlPadrao()).replace(/\/$/, '');
 
 const CHAVE_TOKEN = 'crm.token';
 const CHAVE_EMPRESA = 'crm.empresa';
