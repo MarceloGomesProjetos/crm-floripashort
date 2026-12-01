@@ -1,0 +1,31 @@
+// API do CRM (Worker "crm-api"). Um só Worker atende todas as empresas.
+// Segredos (Settings → Variables and Secrets, tipo "Secret"): AUTH_SECRET, WHATSAPP_TOKEN
+// Variáveis (texto): SUPERADMINS, WHATSAPP_PHONE_NUMBER_ID e as de baixo.
+{
+  "name": "crm-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "previews": {},
+  "d1_databases": [
+    {
+      // Crie com `npx wrangler d1 create crm` e cole o database_id aqui.
+      "binding": "DB",
+      "database_name": "crm",
+      "database_id": "COLE-AQUI-O-ID-DO-D1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // Sem "id": o wrangler cria o namespace no primeiro deploy.
+      "binding": "CODIGOS"
+    }
+  ],
+  "vars": {
+    "WHATSAPP_TEMPLATE": "codigo_acesso",
+    "WHATSAPP_TEMPLATE_LANG": "pt_BR",
+    "WHATSAPP_TEMPLATE_BOTAO": "true",
+    "WHATSAPP_API_VERSION": "v25.0",
+    "CORS_ORIGINS": "https://crm-web.marcelo-gomes.workers.dev,https://*-crm-web.marcelo-gomes.workers.dev,http://localhost:5173"
+  }
+}
