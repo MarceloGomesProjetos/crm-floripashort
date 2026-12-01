@@ -1,6 +1,6 @@
-# CRM FloripaShort
+# Cellos
 
-CRM multiempresa vendido por mensalidade. Um app (PWA) e uma API atendem todas as empresas; cada registro tem `empresa_id` e a API só devolve dados da empresa de quem está logado.
+CRM multiempresa da FloripaShort, vendido por mensalidade. Um app (PWA) e uma API atendem todas as empresas; cada registro tem `empresa_id` e a API só devolve dados da empresa de quem está logado.
 
 ```
 apps/web       App PWA (React + Vite + Tailwind)  → Worker "crm-web"
@@ -15,6 +15,7 @@ packages/core  Tipos e regras usados pelos dois (papéis, planos, telefone)
 - Equipe: dono cadastra qualquer perfil; gestor só cadastra vendedores; vendedor não vê a equipe. Limite de usuários por plano (Essencial 3, Profissional 8, Integrado 15). A empresa nunca fica sem dono.
 - Empresa: nome, cor, logo e textos fixos da proposta; histórico de alterações (auditoria).
 - Painel FloripaShort (telefones em `SUPERADMINS`): criar empresa com o dono, mudar plano, suspender e reativar.
+- App responsivo: no celular, abas embaixo e uma coluna; no tablet (768px+), abas no topo e formulários em duas colunas; no PC (1024px+), cadastro ao lado da lista.
 - Testes automáticos de isolamento entre empresas (`npm test`).
 
 ## Rodar no seu computador
@@ -64,3 +65,5 @@ Backup: o D1 guarda 30 dias de histórico (Time Travel); `npx wrangler d1 time-t
 - Rota de dados de empresa sempre usa `exigeEmpresa(...)` e pega o id de `c.get('ctx').empresaId`, nunca do corpo ou da URL.
 - Toda função de leitura em `apps/api/src/dados.ts` recebe o `empresaId`.
 - Cada rota nova ganha um teste de "empresa A não acessa B" em `apps/api/test/api.test.ts`.
+- Telas novas funcionam nos três tamanhos: celular primeiro, depois `md:` (tablet) e `lg:` (PC) do Tailwind. A largura do conteúdo fica em `LARGURA`, em `apps/web/src/Raiz.tsx`.
+- O nome do produto é **Cellos**. Os Workers continuam `crm-api` e `crm-web` (mudar o nome quebraria os endereços publicados).

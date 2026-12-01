@@ -10,6 +10,9 @@ import { Login } from './telas/Login';
 import { Aviso, Carregando } from './ui';
 
 type Aba = 'inicio' | 'equipe' | 'empresa';
+
+/** Largura do conteúdo: celular (coluna única), tablet (md, 768px+) e PC (lg, 1024px+). */
+const LARGURA = 'max-w-md md:max-w-3xl lg:max-w-6xl';
 type Tela = { tipo: 'carregando' } | { tipo: 'escolher' } | { tipo: 'admin' } | { tipo: 'empresa'; minha: MinhaEmpresa; empresa: Empresa };
 
 export function Raiz() {
@@ -58,12 +61,12 @@ export function Raiz() {
   }
 
   if (!logado) return <Login onEntrar={(t) => { sessao.entrar(t); setLogado(true); }} />;
-  if (!eu || tela.tipo === 'carregando') return <div className="p-4 max-w-md mx-auto">{erro ? <Aviso>{erro}</Aviso> : <Carregando />}</div>;
+  if (!eu || tela.tipo === 'carregando') return <div className="p-4 max-w-md md:max-w-xl mx-auto">{erro ? <Aviso>{erro}</Aviso> : <Carregando />}</div>;
 
   if (tela.tipo === 'escolher') {
     return (
       <>
-        {erro && <div className="p-4 max-w-sm mx-auto"><Aviso>{erro}</Aviso></div>}
+        {erro && <div className="p-4 max-w-sm md:max-w-md mx-auto"><Aviso>{erro}</Aviso></div>}
         <EscolherEmpresa eu={eu} onEscolher={(id) => void abrirEmpresa(eu.empresas.find((e) => e.id === id)!)} onAdmin={eu.superadmin ? () => setTela({ tipo: 'admin' }) : undefined} onSair={sair} />
       </>
     );
@@ -80,27 +83,42 @@ export function Raiz() {
   ];
 
   return (
-    <div className="min-h-screen pb-24">
-      <header className="text-white px-4 py-3 sticky top-0 z-20 shadow-sm" style={{ background: cor }}>
-        <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+    <div className={`min-h-screen md:pb-8 ${tela.tipo === 'empresa' && abas.length > 1 ? 'pb-24' : 'pb-8'}`}>
+      <header className="text-white px-4 md:px-6 py-3 sticky top-0 z-20 shadow-sm" style={{ background: cor }}>
+        <div className={`${LARGURA} mx-auto flex items-center justify-between gap-2 md:gap-6`}>
           <div className="flex items-center gap-2.5 min-w-0">
             {tela.tipo === 'empresa' && tela.empresa.logoUrl && <img src={tela.empresa.logoUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}
-            <h1 className="text-base font-semibold truncate">{titulo}</h1>
+            <h1 className="text-base md:text-lg font-semibold truncate">{titulo}</h1>
           </div>
+          {tela.tipo === 'empresa' && abas.length > 1 && (
+            <nav className="hidden md:flex gap-1 mr-auto" aria-label="Seções">
+              {abas.map(([id, nome]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setAba(id)}
+                  aria-current={aba === id ? 'page' : undefined}
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${aba === id ? 'bg-white text-[#111111]' : 'text-white/80 hover:bg-white/15 hover:text-white'}`}
+                >
+                  {nome}
+                </button>
+              ))}
+            </nav>
+          )}
           <div className="flex gap-1.5 shrink-0">
             {podeTrocar && (
-              <button type="button" onClick={() => { sessao.escolherEmpresa(null); setTela({ tipo: 'escolher' }); }} className="text-[11px] bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
+              <button type="button" onClick={() => { sessao.escolherEmpresa(null); setTela({ tipo: 'escolher' }); }} className="text-[11px] md:text-xs bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 md:px-3 py-1 rounded-full">
                 Trocar
               </button>
             )}
-            <button type="button" onClick={sair} className="text-[11px] bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
+            <button type="button" onClick={sair} className="text-[11px] md:text-xs bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 md:px-3 py-1 rounded-full">
               Sair
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-md mx-auto p-4">
+      <main className={`${LARGURA} mx-auto p-4 md:p-6`}>
         {tela.tipo === 'admin' && <Admin />}
         {tela.tipo === 'empresa' && aba === 'inicio' && <Inicio eu={eu} empresa={tela.empresa} papel={tela.minha.papel} />}
         {tela.tipo === 'empresa' && aba === 'equipe' && <Equipe meuPapel={tela.minha.papel} meuId={eu.id} />}
@@ -110,7 +128,7 @@ export function Raiz() {
       </main>
 
       {tela.tipo === 'empresa' && abas.length > 1 && (
-        <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)]">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)]">
           <div className="max-w-md mx-auto flex">
             {abas.map(([id, nome]) => (
               <button

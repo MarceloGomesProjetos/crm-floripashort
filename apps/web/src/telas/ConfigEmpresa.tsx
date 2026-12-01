@@ -50,12 +50,13 @@ export function ConfigEmpresa({ empresa, onSalvo }: { empresa: Empresa; onSalvo:
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start"
       onSubmit={(e) => {
         e.preventDefault();
         void salvar();
       }}
     >
+      <div className="space-y-4">
       <Cartao titulo="Empresa" acao={<span className="text-xs text-neutral-500">Plano {PLANOS[empresa.plano].nome}</span>}>
         <Campo rotulo="Nome">
           <input className={inputClass} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
@@ -75,6 +76,7 @@ export function ConfigEmpresa({ empresa, onSalvo }: { empresa: Empresa; onSalvo:
       </Cartao>
 
       <Cartao titulo="Textos fixos da proposta">
+        <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
         {CAMPOS_TEXTO.map(([campo, rotulo]) => (
           <Campo key={campo} rotulo={rotulo}>
             <textarea
@@ -84,15 +86,18 @@ export function ConfigEmpresa({ empresa, onSalvo }: { empresa: Empresa; onSalvo:
             />
           </Campo>
         ))}
+        </div>
       </Cartao>
 
       {erro && <Aviso>{erro}</Aviso>}
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
-      <button type="submit" className={`${botaoClass} w-full`} disabled={salvando}>
+      <button type="submit" className={`${botaoClass} w-full md:w-auto md:px-8`} disabled={salvando}>
         {salvando ? 'Salvando...' : 'Salvar alterações'}
       </button>
+      </div>
 
       {auditoria.length > 0 && (
+        <div className="lg:sticky lg:top-20">
         <Cartao titulo="Histórico de alterações">
           <ul className="space-y-2">
             {auditoria.slice(0, 20).map((a) => (
@@ -106,6 +111,7 @@ export function ConfigEmpresa({ empresa, onSalvo }: { empresa: Empresa; onSalvo:
             ))}
           </ul>
         </Cartao>
+        </div>
       )}
     </form>
   );

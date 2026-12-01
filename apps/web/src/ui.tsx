@@ -5,9 +5,9 @@ export const inputBaseClass =
   'h-11 px-3 border border-neutral-300 rounded-xl text-base bg-white placeholder:text-neutral-400 focus:outline-none focus:border-[#111111]';
 export const inputClass = `w-full ${inputBaseClass}`;
 export const botaoClass =
-  'h-11 px-4 bg-[#262626] active:bg-[#111111] disabled:opacity-40 text-white font-semibold rounded-xl text-sm transition';
+  'h-11 px-4 bg-[#262626] hover:bg-[#111111] active:bg-[#111111] disabled:opacity-40 text-white font-semibold rounded-xl text-sm transition';
 export const botaoSecundarioClass =
-  'h-9 px-3 bg-white border border-neutral-300 text-[#111111] font-medium rounded-lg text-sm active:bg-neutral-100 disabled:opacity-40';
+  'h-9 px-3 bg-white border border-neutral-300 text-[#111111] font-medium rounded-lg text-sm hover:bg-neutral-50 active:bg-neutral-100 disabled:opacity-40';
 
 export function Cartao({ titulo, children, acao }: { titulo?: string; children: ReactNode; acao?: ReactNode }) {
   return (

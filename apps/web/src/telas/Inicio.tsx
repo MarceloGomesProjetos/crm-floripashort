@@ -9,7 +9,7 @@ const PROXIMOS = [
 
 export function Inicio({ eu, empresa, papel }: { eu: Eu; empresa: Empresa; papel: Papel }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-4 md:items-start">
       <Cartao>
         <p className="text-sm">
           Olá, <strong>{eu.nome.split(' ')[0]}</strong>. Você está em <strong>{empresa.nome}</strong> como {NOME_PAPEL[papel].toLowerCase()}.

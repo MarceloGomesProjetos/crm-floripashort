@@ -1,7 +1,7 @@
 import { PLANOS, type EmpresaAdmin, type Plano } from '@crm/core';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { Aviso, botaoClass, botaoSecundarioClass, Campo, Cartao, Carregando, inputClass } from '../ui';
+import { Aviso, botaoClass, botaoSecundarioClass, Campo, Cartao, Carregando, inputBaseClass, inputClass } from '../ui';
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
@@ -52,7 +52,8 @@ export function Admin() {
   const receita = empresas.filter((e) => e.status === 'ativa').reduce((s, e) => s + PLANOS[e.plano].mensalidade, 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+      <div className="space-y-4 lg:sticky lg:top-20">
       <Cartao>
         <div className="grid grid-cols-2 gap-3 text-center">
           <div>
@@ -86,12 +87,14 @@ export function Admin() {
               ))}
             </select>
           </Campo>
+          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 lg:block lg:space-y-3">
           <Campo rotulo="Nome do dono">
             <input className={inputClass} value={nova.donoNome} onChange={(e) => setNova({ ...nova, donoNome: e.target.value })} />
           </Campo>
           <Campo rotulo="Celular do dono (WhatsApp)">
             <input className={inputClass} type="tel" inputMode="tel" value={nova.donoTelefone} onChange={(e) => setNova({ ...nova, donoTelefone: e.target.value })} placeholder="(48) 99999-0000" />
           </Campo>
+          </div>
           <button type="submit" className={`${botaoClass} w-full`} disabled={salvando || !nova.nome.trim() || !nova.donoNome.trim() || nova.donoTelefone.replace(/\D/g, '').length < 10}>
             {salvando ? 'Criando...' : 'Criar empresa'}
           </button>
@@ -100,24 +103,23 @@ export function Admin() {
 
       {erro && <Aviso>{erro}</Aviso>}
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
+      </div>
 
       <Cartao titulo="Empresas">
         <ul className="divide-y divide-neutral-100">
           {empresas.map((e) => (
-            <li key={e.id} className="py-3 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{e.nome}</p>
-                  <p className="text-xs text-neutral-500">
-                    {e.usuariosAtivos} de {PLANOS[e.plano].usuarios} usuários · desde {new Date(e.criadoEm).toLocaleDateString('pt-BR')}
-                    {e.status === 'suspensa' && <span className="text-red-600 font-medium"> · suspensa</span>}
-                  </p>
-                </div>
-                <button type="button" className={botaoSecundarioClass} onClick={() => alterar(e.id, { status: e.status === 'ativa' ? 'suspensa' : 'ativa' })}>
-                  {e.status === 'ativa' ? 'Suspender' : 'Reativar'}
-                </button>
+            <li key={e.id} className="py-3 flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{e.nome}</p>
+                <p className="text-xs text-neutral-500">
+                  {e.usuariosAtivos} de {PLANOS[e.plano].usuarios} usuários · desde {new Date(e.criadoEm).toLocaleDateString('pt-BR')}
+                  {e.status === 'suspensa' && <span className="text-red-600 font-medium"> · suspensa</span>}
+                </p>
               </div>
-              <select className={`${inputClass} h-9 text-sm`} value={e.plano} onChange={(ev) => alterar(e.id, { plano: ev.target.value as Plano })}>
+              <button type="button" className={`${botaoSecundarioClass} md:order-last shrink-0`} onClick={() => alterar(e.id, { status: e.status === 'ativa' ? 'suspensa' : 'ativa' })}>
+                {e.status === 'ativa' ? 'Suspender' : 'Reativar'}
+              </button>
+              <select className={`${inputBaseClass} h-9 text-sm basis-full md:basis-auto md:w-44 md:shrink-0`} value={e.plano} onChange={(ev) => alterar(e.id, { plano: ev.target.value as Plano })}>
                 {(Object.keys(PLANOS) as Plano[]).map((p) => (
                   <option key={p} value={p}>
                     Plano {PLANOS[p].nome}

@@ -55,7 +55,8 @@ export function Equipe({ meuPapel, meuId }: { meuPapel: Papel; meuId: string }) 
   const ativos = dados.membros.filter((m) => m.ativo).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+      <div className="space-y-4 lg:sticky lg:top-20">
       <Cartao titulo="Cadastrar pessoa" acao={<span className="text-xs text-neutral-500">{ativos} de {dados.limiteUsuarios} usuários</span>}>
         <form
           className="space-y-3"
@@ -64,12 +65,14 @@ export function Equipe({ meuPapel, meuId }: { meuPapel: Papel; meuId: string }) 
             void adicionar();
           }}
         >
+          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 lg:block lg:space-y-3">
           <Campo rotulo="Nome">
             <input className={inputClass} value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Nome e sobrenome" />
           </Campo>
           <Campo rotulo="Celular (WhatsApp)" dica="É com este número que a pessoa vai entrar.">
             <input className={inputClass} type="tel" inputMode="tel" value={novo.telefone} onChange={(e) => setNovo({ ...novo, telefone: e.target.value })} placeholder="(48) 99999-0000" />
           </Campo>
+          </div>
           <Campo rotulo="Perfil">
             <select className={inputClass} value={novo.papel} onChange={(e) => setNovo({ ...novo, papel: e.target.value as Papel })}>
               {papeisPermitidos.map((p) => (
@@ -87,33 +90,32 @@ export function Equipe({ meuPapel, meuId }: { meuPapel: Papel; meuId: string }) 
 
       {erro && <Aviso>{erro}</Aviso>}
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
+      </div>
 
       <Cartao titulo="Equipe">
         <ul className="divide-y divide-neutral-100">
           {dados.membros.map((m) => {
             const editavel = podeGerenciar(meuPapel, m.papel) && m.usuarioId !== meuId;
             return (
-              <li key={m.usuarioId} className={`py-3 space-y-2 ${m.ativo ? '' : 'opacity-50'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {m.nome}
-                      {m.usuarioId === meuId && <span className="text-neutral-400 font-normal"> (você)</span>}
-                    </p>
-                    <p className="text-xs text-neutral-500">
-                      {formatarTelefone(m.telefone)} · {NOME_PAPEL[m.papel]}
-                      {!m.ativo && ' · desativado'}
-                    </p>
-                  </div>
-                  {editavel && (
-                    <button type="button" className={botaoSecundarioClass} onClick={() => alterar(m, { ativo: !m.ativo })}>
-                      {m.ativo ? 'Desativar' : 'Reativar'}
-                    </button>
-                  )}
+              <li key={m.usuarioId} className={`py-3 flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3 ${m.ativo ? '' : 'opacity-50'}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">
+                    {m.nome}
+                    {m.usuarioId === meuId && <span className="text-neutral-400 font-normal"> (você)</span>}
+                  </p>
+                  <p className="text-xs text-neutral-500">
+                    {formatarTelefone(m.telefone)} · {NOME_PAPEL[m.papel]}
+                    {!m.ativo && ' · desativado'}
+                  </p>
                 </div>
+                {editavel && (
+                  <button type="button" className={`${botaoSecundarioClass} md:order-last shrink-0`} onClick={() => alterar(m, { ativo: !m.ativo })}>
+                    {m.ativo ? 'Desativar' : 'Reativar'}
+                  </button>
+                )}
                 {editavel && m.ativo && (
-                  <div className="flex gap-2">
-                    <select className={`${inputBaseClass} h-9 text-sm flex-1 min-w-0`} value={m.papel} onChange={(e) => alterar(m, { papel: e.target.value as Papel })}>
+                  <div className="flex gap-2 basis-full md:basis-auto md:shrink-0">
+                    <select className={`${inputBaseClass} h-9 text-sm flex-1 min-w-0 md:w-36 md:flex-none`} value={m.papel} onChange={(e) => alterar(m, { papel: e.target.value as Papel })}>
                       {papeisPermitidos.map((p) => (
                         <option key={p} value={p}>
                           {NOME_PAPEL[p]}
