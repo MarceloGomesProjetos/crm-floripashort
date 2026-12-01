@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { Aviso, inputClass } from '../ui';
 
-const botao = 'w-full h-12 bg-[#262626] hover:bg-[#111111] active:bg-[#111111] disabled:opacity-40 text-white font-semibold rounded-xl text-base transition';
+const botao = 'w-full h-12 bg-cellos-botao hover:bg-cellos-botao-escuro active:bg-cellos-botao-escuro disabled:opacity-40 text-white font-semibold rounded-xl text-base transition';
 
 /** Login: celular → código de 6 dígitos pelo WhatsApp. */
 export function Login({ onEntrar }: { onEntrar: (token: string) => void }) {
@@ -44,12 +44,11 @@ export function Login({ onEntrar }: { onEntrar: (token: string) => void }) {
           void enviar();
         }}
       >
-        <div className="flex items-center gap-3">
-          <img src="/icons/icone.svg" alt="" className="w-10 h-10" />
-          <div>
-            <h1 className="text-base md:text-lg font-semibold">Cellos</h1>
-            <p className="text-xs text-neutral-500">Entre com seu celular</p>
-          </div>
+        <div className="text-center space-y-1 pb-1">
+          <h1>
+            <img src="/marca/cellos-logo.png" alt="Cellos por FloripaShort" className="mx-auto w-40 md:w-48 h-auto" />
+          </h1>
+          <p className="text-sm text-neutral-500">Entre com seu celular</p>
         </div>
 
         {etapa === 'telefone' ? (

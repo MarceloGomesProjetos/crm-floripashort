@@ -43,7 +43,7 @@ rotasAdmin.post('/empresas', async (c) => {
   const existente = await usuarioPorTelefone(db, telefone);
   const donoId = existente?.id ?? crypto.randomUUID();
   const ops: D1PreparedStatement[] = [
-    db.prepare('INSERT INTO empresas (id, nome, slug, plano) VALUES (?, ?, ?, ?)').bind(empresaId, nome, await slugLivre(db, gerarSlug(nome)), plano),
+    db.prepare("INSERT INTO empresas (id, nome, slug, plano, cor) VALUES (?, ?, ?, ?, '#14324E')").bind(empresaId, nome, await slugLivre(db, gerarSlug(nome)), plano),
   ];
   if (!existente) ops.push(db.prepare('INSERT INTO usuarios (id, telefone, nome) VALUES (?, ?, ?)').bind(donoId, telefone, nomeDono));
   ops.push(

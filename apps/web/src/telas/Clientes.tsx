@@ -281,7 +281,7 @@ function FichaCliente({ sessao, id, onVoltar, onMudou }: { sessao: Sessao; id: s
               <ul className="divide-y divide-neutral-100 -my-2">
                 {resumo.tarefas.map((t) => (
                   <li key={t.id} className="py-2 flex items-start gap-3">
-                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#262626]" checked={false} onChange={() => concluir(t)} aria-label={`Concluir ${t.titulo}`} />
+                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-cellos-azul" checked={false} onChange={() => concluir(t)} aria-label={`Concluir ${t.titulo}`} />
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setJanela({ tarefa: t })}>
                       <span className="block text-sm">{t.titulo}</span>
                       <span className="block text-xs text-neutral-500">

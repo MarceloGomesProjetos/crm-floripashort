@@ -2,14 +2,14 @@
 import type { ReactNode } from 'react';
 
 export const inputBaseClass =
-  'h-11 px-3 border border-neutral-300 rounded-xl text-base bg-white placeholder:text-neutral-400 focus:outline-none focus:border-[#111111]';
+  'h-11 px-3 border border-neutral-300 rounded-xl text-base bg-white placeholder:text-neutral-400 focus:outline-none focus:border-cellos-azul focus:ring-2 focus:ring-cellos-azul/15';
 export const inputClass = `w-full ${inputBaseClass}`;
 /** Seleção compacta das barras de filtro. */
 export const selectPequenoClass = inputBaseClass.replace('h-11', 'h-9') + ' text-sm';
 export const botaoClass =
-  'h-11 px-4 bg-[#262626] hover:bg-[#111111] active:bg-[#111111] disabled:opacity-40 text-white font-semibold rounded-xl text-sm transition';
+  'h-11 px-4 bg-cellos-botao hover:bg-cellos-botao-escuro active:bg-cellos-botao-escuro disabled:opacity-40 text-white font-semibold rounded-xl text-sm transition';
 export const botaoSecundarioClass =
-  'h-9 px-3 bg-white border border-neutral-300 text-[#111111] font-medium rounded-lg text-sm hover:bg-neutral-50 active:bg-neutral-100 disabled:opacity-40';
+  'h-9 px-3 bg-white border border-neutral-300 text-cellos-azul font-medium rounded-lg text-sm hover:bg-neutral-50 active:bg-neutral-100 disabled:opacity-40';
 
 export function Cartao({ titulo, children, acao }: { titulo?: string; children: ReactNode; acao?: ReactNode }) {
   return (
@@ -45,7 +45,7 @@ export function Carregando() {
 }
 
 export const textareaClass =
-  'w-full px-3 py-2.5 border border-neutral-300 rounded-xl text-base bg-white placeholder:text-neutral-400 focus:outline-none focus:border-[#111111]';
+  'w-full px-3 py-2.5 border border-neutral-300 rounded-xl text-base bg-white placeholder:text-neutral-400 focus:outline-none focus:border-cellos-azul focus:ring-2 focus:ring-cellos-azul/15';
 
 /**
  * Janela por cima da tela. No celular sobe de baixo (ocupa a largura); no tablet e PC fica centralizada.

@@ -81,7 +81,7 @@ export function FormTarefa({ sessao, tarefa, clienteId, oportunidadeId, sugestao
           {ATALHOS.map(([nome, dias]) => {
             const d = somarDias(hoje, dias);
             return (
-              <button key={nome} type="button" onClick={() => setForm({ ...form, data: d })} className={`px-3 py-1 rounded-full text-xs border ${form.data === d ? 'bg-[#262626] text-white border-[#262626]' : 'border-neutral-300 text-neutral-600'}`}>
+              <button key={nome} type="button" onClick={() => setForm({ ...form, data: d })} className={`px-3 py-1 rounded-full text-xs border ${form.data === d ? 'bg-cellos-azul text-white border-cellos-azul' : 'border-neutral-300 text-neutral-600'}`}>
                 {nome}
               </button>
             );

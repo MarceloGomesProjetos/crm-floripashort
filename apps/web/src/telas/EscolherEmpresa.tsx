@@ -4,9 +4,12 @@ export function EscolherEmpresa({ eu, onEscolher, onAdmin, onSair }: { eu: Eu; o
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-sm md:max-w-md bg-white p-5 md:p-8 rounded-2xl md:shadow-sm border border-neutral-200/80 space-y-4">
-        <div>
-          <h1 className="text-base font-semibold">Olá, {eu.nome.split(' ')[0]}</h1>
-          <p className="text-xs text-neutral-500">Escolha a empresa · Cellos</p>
+        <div className="flex items-center gap-3">
+          <img src="/marca/cellos-simbolo.png" alt="Cellos" className="w-10 h-10 object-contain" />
+          <div>
+            <h1 className="text-base font-semibold text-cellos-azul">Olá, {eu.nome.split(' ')[0]}</h1>
+            <p className="text-xs text-neutral-500">Escolha a empresa</p>
+          </div>
         </div>
         <ul className="space-y-2">
           {eu.empresas.map((e) => (
@@ -30,7 +33,7 @@ export function EscolherEmpresa({ eu, onEscolher, onAdmin, onSair }: { eu: Eu; o
           {eu.empresas.length === 0 && <li className="text-sm text-neutral-500">Você ainda não participa de nenhuma empresa.</li>}
         </ul>
         {onAdmin && (
-          <button type="button" onClick={onAdmin} className="w-full h-11 rounded-xl bg-[#262626] hover:bg-[#111111] text-white text-sm font-semibold">
+          <button type="button" onClick={onAdmin} className="w-full h-11 rounded-xl bg-cellos-azul hover:bg-cellos-azul-escuro text-white text-sm font-semibold">
             Painel FloripaShort
           </button>
         )}
