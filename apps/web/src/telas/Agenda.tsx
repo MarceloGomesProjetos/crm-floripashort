@@ -42,7 +42,7 @@ export function Agenda({ sessao, nome }: { sessao: Sessao; nome: string }) {
 
   const linhaTarefa = (t: Tarefa, atrasada = false) => (
     <li key={t.id} className="py-2.5 flex items-start gap-3">
-      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#262626]" checked={false} onChange={() => concluir(t, true)} aria-label={`Concluir ${t.titulo}`} />
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-cellos-azul" checked={false} onChange={() => concluir(t, true)} aria-label={`Concluir ${t.titulo}`} />
       <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditando(t)}>
         <span className="block text-sm font-medium leading-snug">{t.titulo}</span>
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-neutral-500 mt-0.5">

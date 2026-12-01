@@ -68,7 +68,7 @@ export function JanelaOportunidade({ sessao, oportunidade: o, etapas, diasAlerta
   return (
     <Janela titulo={o.titulo} onFechar={onFechar}>
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-        <button type="button" className="font-medium text-[#111111] underline" onClick={() => sessao.abrirCliente(o.clienteId)}>
+        <button type="button" className="font-medium text-cellos-azul underline" onClick={() => sessao.abrirCliente(o.clienteId)}>
           {o.clienteNome}
         </button>
         <span>· {o.responsavelNome}</span>

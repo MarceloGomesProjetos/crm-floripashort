@@ -98,7 +98,7 @@ export function Raiz() {
   }
 
   const podeTrocar = eu.empresas.length > 1 || eu.superadmin;
-  const cor = tela.tipo === 'empresa' ? tela.empresa.cor : '#111111';
+  const cor = tela.tipo === 'empresa' ? tela.empresa.cor : '#14324E';
   const titulo = tela.tipo === 'empresa' ? tela.empresa.nome : 'Painel FloripaShort';
   const papel = tela.tipo === 'empresa' ? tela.minha.papel : null;
   const abas: [Aba, string][] = [
@@ -114,7 +114,11 @@ export function Raiz() {
       <header className="text-white px-4 md:px-6 py-3 sticky top-0 z-20 shadow-sm" style={{ background: cor }}>
         <div className={`${LARGURA} mx-auto flex items-center justify-between gap-2 md:gap-6`}>
           <div className="flex items-center gap-2.5 min-w-0">
-            {tela.tipo === 'empresa' && tela.empresa.logoUrl && <img src={tela.empresa.logoUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain" />}
+            {tela.tipo === 'empresa' && tela.empresa.logoUrl ? (
+              <img src={tela.empresa.logoUrl} alt="" className="h-8 w-8 rounded-lg bg-white object-contain shrink-0" />
+            ) : (
+              <img src="/marca/cellos-simbolo.png" alt="Cellos" className="h-8 w-8 rounded-lg bg-cellos-fundo p-1 object-contain shrink-0" />
+            )}
             <h1 className="text-base md:text-lg font-semibold truncate">{titulo}</h1>
           </div>
           {tela.tipo === 'empresa' && abas.length > 1 && (
@@ -128,7 +132,7 @@ export function Raiz() {
                     if (id === 'clientes') setClienteId(null);
                   }}
                   aria-current={aba === id ? 'page' : undefined}
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${aba === id ? 'bg-white text-[#111111]' : 'text-white/80 hover:bg-white/15 hover:text-white'}`}
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${aba === id ? 'bg-white text-cellos-azul' : 'text-white/80 hover:bg-white/15 hover:text-white'}`}
                 >
                   {nome}
                 </button>
@@ -171,7 +175,7 @@ export function Raiz() {
                   if (id === 'clientes') setClienteId(null);
                   window.scrollTo(0, 0);
                 }}
-                className={`flex-1 min-w-0 py-3.5 text-[13px] font-medium truncate ${aba === id ? 'text-[#111111]' : 'text-neutral-400'}`}
+                className={`flex-1 min-w-0 py-3.5 text-[13px] font-medium truncate ${aba === id ? 'text-cellos-azul' : 'text-neutral-400'}`}
                 style={aba === id ? { boxShadow: `inset 0 3px 0 ${cor}` } : undefined}
               >
                 {nome}

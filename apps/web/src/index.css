@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/*
+ * Identidade visual do Cellos (paleta v1).
+ * Use as classes com estes nomes: bg-cellos-azul, text-cellos-terracota, border-cellos-areia...
+ */
+@theme {
+  --color-cellos-azul: #14324e; /* Azul Oceano: texto principal, cabeçalho padrão, foco */
+  --color-cellos-azul-escuro: #0d2236;
+  --color-cellos-areia: #dfc7a7; /* Areia Natural: fundos claros secundários, detalhes */
+  --color-cellos-ocre: #d99355; /* Sol Dourado: destaques suaves */
+  --color-cellos-terracota: #c8612c; /* Terracota Entardecer: acento */
+  /* Terracota um pouco mais fechada nos botões, para o texto branco ficar legível (contraste AA). */
+  --color-cellos-botao: #b4541f;
+  --color-cellos-botao-escuro: #9c4719;
+  --color-cellos-fundo: #f7f5f0; /* Off-white do fundo das telas */
+
+  /* Cinzas levemente quentes, que combinam com a areia e o off-white. */
+  --color-neutral-50: oklch(98.5% 0.001 106.423);
+  --color-neutral-100: oklch(97% 0.001 106.424);
+  --color-neutral-200: oklch(92.3% 0.003 48.717);
+  --color-neutral-300: oklch(86.9% 0.005 56.366);
+  --color-neutral-400: oklch(70.9% 0.01 56.259);
+  --color-neutral-500: oklch(55.3% 0.013 58.071);
+  --color-neutral-600: oklch(44.4% 0.011 73.639);
+  --color-neutral-700: oklch(37.4% 0.01 67.558);
+  --color-neutral-800: oklch(26.8% 0.007 34.298);
+  --color-neutral-900: oklch(21.6% 0.006 56.043);
+  --color-neutral-950: oklch(14.7% 0.004 49.25);
+}
+
 /* No PC o mouse mostra que botões e listas são clicáveis. */
 button:not(:disabled),
 select,

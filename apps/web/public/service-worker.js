@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crm-v1';
+const CACHE_NAME = 'crm-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
