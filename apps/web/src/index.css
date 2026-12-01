@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* No PC o mouse mostra que botões e listas são clicáveis. */
+button:not(:disabled),
+select,
+label:has(input[type='color']) {
+  cursor: pointer;
+}

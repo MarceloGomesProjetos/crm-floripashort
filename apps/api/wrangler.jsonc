@@ -1,0 +1,33 @@
+// API do CRM (Worker "crm-api"). Um só Worker atende todas as empresas.
+// Segredos (Settings → Variables and Secrets, tipo "Secret"): AUTH_SECRET, WHATSAPP_TOKEN
+// Variáveis (texto) criadas no painel: SUPERADMINS, WHATSAPP_PHONE_NUMBER_ID (e DEV=true só para teste sem WhatsApp).
+// "keep_vars" impede que um novo deploy apague as variáveis criadas no painel.
+{
+  "name": "crm-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "previews": {},
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sem "database_id": no primeiro deploy o wrangler cria o banco "crm" (ou usa o que já existir com esse nome).
+      "binding": "DB",
+      "database_name": "crm",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // Sem "id": o wrangler cria o namespace no primeiro deploy.
+      "binding": "CODIGOS"
+    }
+  ],
+  "vars": {
+    "WHATSAPP_TEMPLATE": "codigo_acesso",
+    "WHATSAPP_TEMPLATE_LANG": "pt_BR",
+    "WHATSAPP_TEMPLATE_BOTAO": "true",
+    "WHATSAPP_API_VERSION": "v25.0",
+    "CORS_ORIGINS": "https://crm-web.*.workers.dev,https://*-crm-web.*.workers.dev,http://localhost:5173"
+  }
+}

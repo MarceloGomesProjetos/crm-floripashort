@@ -1,0 +1,24 @@
+{
+  "name": "@crm/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrar:local": "wrangler d1 migrations apply crm --local",
+    "db:migrar": "wrangler d1 migrations apply crm --remote"
+  },
+  "dependencies": {
+    "@crm/core": "*",
+    "hono": "^4.13.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261101.0",
+    "@types/node": "^24.19.2",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.2",
+    "wrangler": "^4.169.0"
+  }
+}

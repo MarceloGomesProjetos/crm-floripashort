@@ -1,0 +1,8 @@
+# Copie para .dev.vars (não vai para o git) para rodar com `npm run dev:api`.
+AUTH_SECRET=troque-por-um-segredo-longo
+# Telefones da equipe FloripaShort com acesso ao painel de empresas (separados por vírgula).
+SUPERADMINS=5548999990000
+WHATSAPP_TOKEN=
+WHATSAPP_PHONE_NUMBER_ID=
+# Sem WHATSAPP_TOKEN e com DEV=true, o código aparece no terminal.
+DEV=true
