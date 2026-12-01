@@ -8,7 +8,7 @@ apps/api       API (Hono + D1 + KV)               → Worker "crm-api"
 packages/core  Tipos e regras usados pelos dois (papéis, planos, telefone)
 ```
 
-## Fase A (esta entrega)
+## Fase A (fundação)
 
 - Login por celular com código no WhatsApp (Meta Cloud API).
 - Uma pessoa pode participar de várias empresas, com papel diferente em cada uma: **dono**, **gestor** ou **vendedor**.
@@ -17,6 +17,28 @@ packages/core  Tipos e regras usados pelos dois (papéis, planos, telefone)
 - Painel FloripaShort (telefones em `SUPERADMINS`): criar empresa com o dono, mudar plano, suspender e reativar.
 - App responsivo: no celular, abas embaixo e uma coluna; no tablet (768px+), abas no topo e formulários em duas colunas; no PC (1024px+), cadastro ao lado da lista.
 - Testes automáticos de isolamento entre empresas (`npm test`).
+
+## Fase B (núcleo do CRM)
+
+- **Agenda** (tela inicial): tarefas atrasadas, de hoje e dos próximos 7 dias, e oportunidades paradas. Dono e gestor escolhem ver a própria agenda, a de alguém ou a da equipe toda.
+- **Funil** em colunas, com etapas configuráveis por empresa (botão **Etapas**: renomear, reordenar, criar e remover). Cada oportunidade tem valor, previsão de fechamento e responsável; é marcada como **Ganhou** ou **Perdeu** (com motivo). No PC arrasta-se o cartão entre as colunas; no celular escolhe-se a etapa na própria oportunidade.
+- **Clientes e contatos**: busca por nome, telefone, CPF/CNPJ, e-mail, cidade ou nome de contato; aviso de duplicado por telefone (do cliente ou de um contato) ou CPF/CNPJ enquanto digita; **importação de planilha** (colar do Excel/Google Planilhas ou arquivo CSV), que pula os que já existem.
+- **Linha do tempo** por cliente: cadastro, contatos, oportunidades criadas, movidas, ganhas e perdidas, tarefas agendadas e concluídas, anotações e alertas, em ordem.
+- **Lembretes e alertas (Cron do Worker)**:
+  - a cada 15 minutos, quem tem tarefa com hora marcada recebe lembrete no WhatsApp;
+  - todo dia às 8h (Brasília), oportunidade aberta sem atividade há X dias (padrão 7, configurável em **Etapas**) vira tarefa "Retomar contato" para o responsável e entra na linha do tempo, e cada pessoa recebe no WhatsApp o resumo do dia.
+- Quem vê o quê: dono e gestor veem tudo; vendedor vê todos os clientes (para não cadastrar repetido), mas só as próprias oportunidades e tarefas. Importar planilha, configurar etapas e excluir cliente ficam com dono e gestor.
+
+### Templates do WhatsApp para os lembretes
+
+Os lembretes saem pelo mesmo número dos códigos de login. Crie na Meta (WhatsApp Manager → Modelos de mensagem) dois modelos de categoria **Utilidade**, idioma **Português (BR)**:
+
+| Nome | Texto sugerido |
+| --- | --- |
+| `lembrete_tarefa` | `Lembrete do Cellos: {{1}} às {{2}}.` |
+| `resumo_dia` | `Bom dia, {{1}}! Hoje você tem {{2}} tarefa(s) no Cellos, {{3}} atrasada(s) e {{4}} oportunidade(s) parada(s).` |
+
+Enquanto os modelos não forem aprovados, o resto funciona normalmente: o envio falha em silêncio (aparece só no log do `crm-api`). Com `DEV=true` e sem WhatsApp, as mensagens aparecem no log em vez de serem enviadas. Para usar outros nomes, mude `WHATSAPP_TEMPLATE_LEMBRETE` e `WHATSAPP_TEMPLATE_RESUMO` no `apps/api/wrangler.jsonc`.
 
 ## Rodar no seu computador
 
@@ -29,6 +51,8 @@ npm run dev:web        # terminal 2, abra http://localhost:5173
 ```
 
 Entre com o celular que está em `SUPERADMINS`, crie a primeira empresa no Painel FloripaShort e depois entre com o celular do dono.
+
+Para testar o Cron no computador: `npx wrangler dev --test-scheduled` (na pasta `apps/api`) e abra `http://localhost:8787/__scheduled?cron=0+11+*+*+*` (alertas e resumo) ou `?cron=*/15+*+*+*+*` (lembretes).
 
 ## Publicar na Cloudflare (uma vez)
 
@@ -57,13 +81,15 @@ Tudo pelo painel da Cloudflare, sem instalar nada no computador. São dois Worke
 
 O app descobre sozinho o endereço da API (`crm-web.<conta>.workers.dev` → `crm-api.<conta>.workers.dev`). Se um dia usar domínio próprio, defina a variável de build `VITE_API_URL` no `crm-web` e inclua o novo endereço em `CORS_ORIGINS` no `apps/api/wrangler.jsonc`.
 
+Os horários do Cron já vêm no `apps/api/wrangler.jsonc` e são ativados sozinhos no deploy (aparecem em `crm-api` → Settings → Trigger Events). Novas tabelas entram pelas migrações, que rodam a cada deploy.
+
 Backup: o D1 guarda 30 dias de histórico (Time Travel); `npx wrangler d1 time-travel restore crm --timestamp=...` volta o banco a um ponto.
 
 ## Regras para quem mexe no código
 
 - Toda tabela de dados de cliente tem `empresa_id`.
 - Rota de dados de empresa sempre usa `exigeEmpresa(...)` e pega o id de `c.get('ctx').empresaId`, nunca do corpo ou da URL.
-- Toda função de leitura em `apps/api/src/dados.ts` recebe o `empresaId`.
-- Cada rota nova ganha um teste de "empresa A não acessa B" em `apps/api/test/api.test.ts`.
+- Toda função de leitura em `apps/api/src/dados.ts` e `apps/api/src/crm.ts` recebe o `empresaId`. Ao receber o id de outro registro (cliente, etapa, responsável, oportunidade), confira que ele é da mesma empresa (`exigeCliente`, `exigeOportunidade`, `exigeMembroAtivo`...).
+- Cada rota nova ganha um teste de "empresa A não acessa B" em `apps/api/test/` (`api.test.ts` para a Fase A, `crm.test.ts` para a Fase B).
 - Telas novas funcionam nos três tamanhos: celular primeiro, depois `md:` (tablet) e `lg:` (PC) do Tailwind. A largura do conteúdo fica em `LARGURA`, em `apps/web/src/Raiz.tsx`.
 - O nome do produto é **Cellos**. Os Workers continuam `crm-api` e `crm-web` (mudar o nome quebraria os endereços publicados).

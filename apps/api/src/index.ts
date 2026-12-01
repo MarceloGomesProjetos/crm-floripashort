@@ -5,9 +5,13 @@ import { solicitarCodigo, verificarCodigo } from './auth';
 import { corpoJson, exigeLogin, type AppTipos } from './contexto';
 import { origemPermitida, origensPermitidas } from './cors';
 import { empresasDoUsuario } from './dados';
-import { HttpErro } from './env';
+import { HttpErro, type Env } from './env';
+import { rodarCron } from './cron';
 import { rotasAdmin } from './rotas/admin';
+import { rotasClientes } from './rotas/clientes';
 import { rotasEmpresa } from './rotas/empresa';
+import { rotasFunil } from './rotas/funil';
+import { rotasTarefas } from './rotas/tarefas';
 
 export const app = new Hono<AppTipos>();
 
@@ -52,5 +56,14 @@ app.get('/api/eu', exigeLogin, async (c) => {
 
 app.route('/api/empresa', rotasEmpresa);
 app.route('/api/admin', rotasAdmin);
+app.route('/api/clientes', rotasClientes);
+app.route('/api/funil', rotasFunil);
+app.route('/api/tarefas', rotasTarefas);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Cron Triggers (wrangler.jsonc → triggers.crons): lembretes, alertas de oportunidade parada e resumo do dia. */
+  async scheduled(evento: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(rodarCron(evento.cron, env, new Date(evento.scheduledTime)));
+  },
+} satisfies ExportedHandler<Env>;

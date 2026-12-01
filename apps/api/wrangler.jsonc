@@ -23,7 +23,11 @@
       "binding": "CODIGOS"
     }
   ],
+  // Lembretes de tarefa a cada 15 min; às 11h UTC (8h em Brasília) alertas de oportunidade parada e resumo do dia.
+  "triggers": { "crons": ["*/15 * * * *", "0 11 * * *"] },
   "vars": {
+    "WHATSAPP_TEMPLATE_LEMBRETE": "lembrete_tarefa",
+    "WHATSAPP_TEMPLATE_RESUMO": "resumo_dia",
     "WHATSAPP_TEMPLATE": "codigo_acesso",
     "WHATSAPP_TEMPLATE_LANG": "pt_BR",
     "WHATSAPP_TEMPLATE_BOTAO": "true",
