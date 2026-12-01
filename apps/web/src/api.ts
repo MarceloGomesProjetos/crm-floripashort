@@ -60,12 +60,14 @@ export class ErroApi extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Corpo completo da resposta de erro (ex.: lista de duplicados no 409 de clientes). */
+    readonly dados: Record<string, unknown> = {},
   ) {
     super(message);
   }
 }
 
-export async function api<T>(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH', rota: string, corpo?: unknown): Promise<T> {
+export async function api<T>(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', rota: string, corpo?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (corpo !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -83,7 +85,7 @@ export async function api<T>(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH', rota: str
       sessao.sair();
       aoExpirar();
     }
-    throw new ErroApi(res.status, msg || 'Falha de comunicação com o servidor.');
+    throw new ErroApi(res.status, msg || 'Falha de comunicação com o servidor.', data);
   }
   return data as T;
 }
