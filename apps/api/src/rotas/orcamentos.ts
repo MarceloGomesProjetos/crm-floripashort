@@ -2,6 +2,7 @@
 import {
   calcularTotais,
   dataValida,
+  detalheDoItem,
   formatarMoeda,
   formatarPercentual,
   formatarTelefone,
@@ -39,6 +40,7 @@ import {
   SELECT_ORCAMENTO,
   type LinhaOrcamento,
 } from '../orcamentos';
+import { emSegundoPlano, enviarGanhoAoOmie } from '../omie';
 import { gerarPdfOrcamento } from '../pdf';
 import { enviarTemplate } from '../whatsapp';
 
@@ -129,6 +131,7 @@ function lerItens(v: unknown): Omit<ItemEntrada, 'precoTabelaCentavos'>[] {
       unidade: (typeof x.unidade === 'string' && x.unidade.trim().slice(0, 10)) || 'un',
       quantidade: Math.round(q * 1000) / 1000,
       precoUnitarioCentavos: preco,
+      automatico: x.automatico === true,
     };
   });
 }
@@ -162,17 +165,20 @@ async function salvar(c: Ctx, atual: LinhaOrcamento | null) {
 
   // Preço de tabela vem do catálogo (nunca do app): é com ele que o desconto real é medido.
   const entradas = lerItens(corpo.itens);
-  const itens: ItemEntrada[] = [];
+  const itens: (ItemEntrada & { detalhe: string })[] = [];
   for (const e of entradas) {
     let precoTabela = e.precoUnitarioCentavos;
     let codigo = e.codigo;
+    let detalhe = '';
     if (e.produtoId) {
       const p = await produtoPorId(db, empresaId, e.produtoId);
       if (!p) throw new HttpErro(404, `Produto não encontrado: ${e.descricao}.`);
       precoTabela = p.precoCentavos;
       codigo = p.codigo;
+      detalhe = detalheDoItem(p, e.quantidade);
     }
-    itens.push({ ...e, codigo, precoTabelaCentavos: precoTabela });
+    // Só item do catálogo pode ser "calculado pelo Cellos".
+    itens.push({ ...e, codigo, precoTabelaCentavos: precoTabela, detalhe, automatico: Boolean(e.automatico && e.produtoId) });
   }
   const descontoBp = lerDesconto(corpo.descontoBp);
   const totais = calcularTotais(itens, descontoBp);
@@ -222,9 +228,9 @@ async function salvar(c: Ctx, atual: LinhaOrcamento | null) {
       db
         .prepare(
           `INSERT INTO itens_orcamento (id, empresa_id, orcamento_id, produto_id, ordem, codigo, descricao, unidade, quantidade,
-             preco_unitario_centavos, preco_tabela_centavos, total_centavos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             preco_unitario_centavos, preco_tabela_centavos, total_centavos, automatico, detalhe) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(crypto.randomUUID(), empresaId, id, it.produtoId, i, it.codigo, it.descricao, it.unidade, it.quantidade, it.precoUnitarioCentavos, it.precoTabelaCentavos, totalItem(it.quantidade, it.precoUnitarioCentavos)),
+        .bind(crypto.randomUUID(), empresaId, id, it.produtoId, i, it.codigo, it.descricao, it.unidade, it.quantidade, it.precoUnitarioCentavos, it.precoTabelaCentavos, totalItem(it.quantidade, it.precoUnitarioCentavos), it.automatico ? 1 : 0, it.detalhe),
     ),
   );
   // Uma versão nova do orçamento substitui o pedido anterior que ainda não foi decidido.
@@ -405,5 +411,6 @@ rotasOrcamentos.post('/:id/situacao', async (c) => {
   }
   ops.push(registro(db, { empresaId, usuarioId: c.get('usuario').id, acao: `orcamento.${status}`, detalhes: { numero: l.numero } }));
   await db.batch(ops);
+  if (status === 'aceito' && l.oportunidade_id) await emSegundoPlano(c, enviarGanhoAoOmie(c.env, empresaId, l.oportunidade_id));
   return c.json(await montarOrcamento(db, empresaId, (await linhaOrcamento(db, empresaId, l.id))!, origem(c)));
 });

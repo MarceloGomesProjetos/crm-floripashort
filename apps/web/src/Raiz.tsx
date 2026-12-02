@@ -11,9 +11,13 @@ import { EscolherEmpresa } from './telas/EscolherEmpresa';
 import { Funil } from './telas/Funil';
 import { Login } from './telas/Login';
 import { Orcamentos, type AlvoOrcamento } from './telas/Orcamentos';
+import { Painel } from './telas/Painel';
 import { Aviso, Carregando } from './ui';
 
-type Aba = 'agenda' | 'funil' | 'orcamentos' | 'clientes' | 'equipe' | 'empresa';
+type Aba = 'agenda' | 'funil' | 'painel' | 'orcamentos' | 'clientes' | 'equipe' | 'empresa';
+
+/** No celular cabem 5 abas: estas ficam na barra e o resto vai para "Mais". */
+const ABAS_BARRA: Aba[] = ['agenda', 'funil', 'orcamentos', 'clientes', 'painel'];
 
 /** Largura do conteúdo: celular (coluna única), tablet (md, 768px+) e PC (lg, 1024px+). */
 const LARGURA = 'max-w-md md:max-w-3xl lg:max-w-6xl';
@@ -27,6 +31,7 @@ export function Raiz() {
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [alvoOrcamento, setAlvoOrcamento] = useState<AlvoOrcamento>(null);
   const [erro, setErro] = useState('');
+  const [mais, setMais] = useState(false);
 
   useEffect(() => sessao.aoExpirar(() => setLogado(false)), []);
 
@@ -78,6 +83,7 @@ export function Raiz() {
             empresaId: tela.empresa.id,
             empresaNome: tela.empresa.nome,
             temOrcamentos: tela.empresa.plano !== 'essencial',
+            plano: tela.empresa.plano,
             abrirOrcamento: (id: string) => {
               setAlvoOrcamento({ id });
               setAba('orcamentos');
@@ -120,11 +126,22 @@ export function Raiz() {
   const abas: [Aba, string][] = [
     ['agenda', 'Agenda'],
     ['funil', 'Funil'],
+    ['painel', 'Painel'],
     ...(tela.tipo === 'empresa' && tela.empresa.plano !== 'essencial' ? [['orcamentos', 'Orçamentos'] as [Aba, string]] : []),
     ['clientes', 'Clientes'],
     ...(papel === 'dono' || papel === 'gestor' ? [['equipe', 'Equipe'] as [Aba, string]] : []),
     ...(papel === 'dono' ? [['empresa', 'Empresa'] as [Aba, string]] : []),
   ];
+
+  const naBarra = abas.length <= 5 ? abas : [...ABAS_BARRA.flatMap((id) => abas.filter((a) => a[0] === id)).slice(0, 4)];
+  const noMais = abas.filter((a) => !naBarra.includes(a));
+  const irPara = (id: Aba) => {
+    setAba(id);
+    setMais(false);
+    if (id === 'clientes') setClienteId(null);
+    if (id === 'orcamentos') setAlvoOrcamento(null);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <div className={`min-h-screen md:pb-8 ${tela.tipo === 'empresa' && abas.length > 1 ? 'pb-24' : 'pb-8'}`}>
@@ -174,6 +191,7 @@ export function Raiz() {
         {tela.tipo === 'admin' && <Admin />}
         {sessaoCrm && aba === 'agenda' && <Agenda sessao={sessaoCrm} nome={eu.nome} />}
         {sessaoCrm && aba === 'funil' && <Funil sessao={sessaoCrm} />}
+        {sessaoCrm && aba === 'painel' && <Painel sessao={sessaoCrm} />}
         {sessaoCrm && aba === 'orcamentos' && <Orcamentos sessao={sessaoCrm} alvo={alvoOrcamento} onAlvo={(a) => { setAlvoOrcamento(a); window.scrollTo(0, 0); }} />}
         {sessaoCrm && aba === 'clientes' && <Clientes sessao={sessaoCrm} clienteId={clienteId} onAbrir={setClienteId} />}
         {tela.tipo === 'empresa' && aba === 'equipe' && <Equipe meuPapel={tela.minha.papel} meuId={eu.id} />}
@@ -183,24 +201,39 @@ export function Raiz() {
       </main>
 
       {tela.tipo === 'empresa' && abas.length > 1 && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)]">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)] z-30">
+          {mais && (
+            <div className="absolute bottom-full right-2 mb-2 bg-white rounded-2xl shadow-lg border border-neutral-200 py-1.5 min-w-44">
+              {noMais.map(([id, nome]) => (
+                <button key={id} type="button" onClick={() => irPara(id)} className={`block w-full text-left px-4 py-2.5 text-sm ${aba === id ? 'text-cellos-azul font-semibold' : 'text-neutral-700'}`}>
+                  {nome}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="max-w-md mx-auto flex">
-            {abas.map(([id, nome]) => (
+            {naBarra.map(([id, nome]) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => {
-                  setAba(id);
-                  if (id === 'clientes') setClienteId(null);
-                  if (id === 'orcamentos') setAlvoOrcamento(null);
-                  window.scrollTo(0, 0);
-                }}
-                className={`flex-1 min-w-0 py-3.5 ${abas.length > 5 ? 'text-[11px] px-0.5' : 'text-[13px]'} font-medium truncate ${aba === id ? 'text-cellos-azul' : 'text-neutral-400'}`}
+                onClick={() => irPara(id)}
+                className={`flex-1 min-w-0 py-3.5 text-[13px] font-medium truncate ${aba === id ? 'text-cellos-azul' : 'text-neutral-400'}`}
                 style={aba === id ? { boxShadow: `inset 0 3px 0 ${cor}` } : undefined}
               >
-                {id === 'orcamentos' && abas.length > 5 ? 'Propostas' : nome}
+                {id === 'orcamentos' ? 'Propostas' : nome}
               </button>
             ))}
+            {noMais.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMais(!mais)}
+                aria-expanded={mais}
+                className={`flex-1 min-w-0 py-3.5 text-[13px] font-medium ${noMais.some(([id]) => id === aba) || mais ? 'text-cellos-azul' : 'text-neutral-400'}`}
+                style={noMais.some(([id]) => id === aba) ? { boxShadow: `inset 0 3px 0 ${cor}` } : undefined}
+              >
+                Mais
+              </button>
+            )}
           </div>
         </nav>
       )}

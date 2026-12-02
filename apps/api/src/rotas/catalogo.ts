@@ -1,5 +1,5 @@
 // Catálogo de produtos da empresa: lista, cadastro e importação de planilha (CSV ou colado do Excel).
-import { lerMoeda, type ResultadoImportacaoProdutos } from '@crm/core';
+import { lerMilimetros, lerMoeda, type ResultadoImportacaoProdutos } from '@crm/core';
 import { Hono } from 'hono';
 import { registro } from '../auditoria';
 import { corpoJson, exigeEmpresa, textoObrigatorio, type AppTipos } from '../contexto';
@@ -17,6 +17,18 @@ interface DadosProduto {
   precoCentavos: number;
   categoria: string;
   descricao: string;
+  larguraMm: number | null;
+  comprimentoMm: number | null;
+  clipeCodigo: string;
+  parafusoCodigo: string;
+  juntaMm: number;
+  apoioMm: number;
+}
+
+function lerMm(v: unknown, campo: string): number | null {
+  const n = lerMilimetros(v);
+  if (n === undefined) throw new HttpErro(400, `${campo} inválido(a): informe em milímetros.`);
+  return n;
 }
 
 function lerPreco(v: unknown): number {
@@ -36,8 +48,32 @@ function lerProduto(x: Record<string, unknown>): DadosProduto {
     precoCentavos: lerPreco(x.precoCentavos),
     categoria: textoOpcional(x.categoria, 'Categoria', 60),
     descricao: textoOpcional(x.descricao, 'Descrição', 500),
+    larguraMm: lerMm(x.larguraMm, 'Largura'),
+    comprimentoMm: lerMm(x.comprimentoMm, 'Comprimento'),
+    clipeCodigo: textoOpcional(x.clipeCodigo, 'Código do clipe', 40),
+    parafusoCodigo: textoOpcional(x.parafusoCodigo, 'Código do parafuso', 40),
+    juntaMm: x.juntaMm === undefined || x.juntaMm === null || x.juntaMm === '' || x.juntaMm === 0 || x.juntaMm === '0' ? 0 : (lerMm(x.juntaMm, 'Junta') ?? 0),
+    apoioMm: lerMm(x.apoioMm, 'Espaçamento dos apoios') ?? 400,
   };
 }
+
+/** Clipe e parafuso precisam existir no catálogo (pelo código) para a conta funcionar. */
+async function conferirFixacao(db: D1Database, empresaId: string, p: DadosProduto, extras: Set<string> = new Set()) {
+  if (p.parafusoCodigo && !p.clipeCodigo) throw new HttpErro(400, 'Informe o clipe antes do parafuso.');
+  if (p.clipeCodigo && !p.larguraMm) throw new HttpErro(400, 'Para calcular os clipes, informe a largura da peça.');
+  for (const cod of [p.clipeCodigo, p.parafusoCodigo].filter(Boolean)) {
+    if (cod === p.codigo) throw new HttpErro(400, 'O clipe ou parafuso não pode ser o próprio produto.');
+    if (extras.has(cod)) continue;
+    const ok = await db.prepare('SELECT 1 AS x FROM produtos WHERE empresa_id = ? AND codigo = ?').bind(empresaId, cod).first('x');
+    if (!ok) throw new HttpErro(400, `Código ${cod} (fixação) não está no catálogo.`);
+  }
+}
+
+const CAMPOS_MEDIDA = ['larguraMm', 'comprimentoMm', 'clipeCodigo', 'parafusoCodigo', 'juntaMm', 'apoioMm'] as const;
+const CAMPOS_GRAVAR = 'nome = ?, unidade = ?, preco_centavos = ?, categoria = ?, descricao = ?, largura_mm = ?, comprimento_mm = ?, clipe_codigo = ?, parafuso_codigo = ?, junta_mm = ?, apoio_mm = ?';
+const valoresGravar = (p: DadosProduto) => [p.nome, p.unidade, p.precoCentavos, p.categoria, p.descricao, p.larguraMm, p.comprimentoMm, p.clipeCodigo, p.parafusoCodigo, p.juntaMm, p.apoioMm];
+const SQL_INSERIR = `INSERT INTO produtos (id, empresa_id, codigo, nome, unidade, preco_centavos, categoria, descricao, largura_mm, comprimento_mm,
+  clipe_codigo, parafuso_codigo, junta_mm, apoio_mm, busca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 const buscaProduto = (p: DadosProduto) => paraBusca(p.codigo, p.nome, p.categoria);
 
@@ -71,13 +107,11 @@ rotasCatalogo.post('/', async (c) => {
   const db = c.env.DB;
   const p = lerProduto(await corpoJson(c));
   await codigoLivre(db, empresaId, p.codigo);
+  await conferirFixacao(db, empresaId, p);
   const id = crypto.randomUUID();
   await db
-    .prepare(
-      `INSERT INTO produtos (id, empresa_id, codigo, nome, unidade, preco_centavos, categoria, descricao, busca)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(id, empresaId, p.codigo, p.nome, p.unidade, p.precoCentavos, p.categoria, p.descricao, buscaProduto(p))
+    .prepare(SQL_INSERIR)
+    .bind(id, empresaId, p.codigo, ...valoresGravar(p), buscaProduto(p))
     .run();
   return c.json(await produtoPorId(db, empresaId, id), 201);
 });
@@ -93,12 +127,15 @@ rotasCatalogo.patch('/:id', async (c) => {
   const ativo = corpo.ativo === undefined ? atual.ativo : corpo.ativo;
   if (typeof ativo !== 'boolean') throw new HttpErro(400, 'Campo "ativo" inválido.');
   await codigoLivre(db, empresaId, p.codigo, atual.id);
+  await conferirFixacao(db, empresaId, p);
+  // Código mudou: o código do Omie descoberto antes deixa de valer.
   await db
     .prepare(
-      `UPDATE produtos SET codigo = ?, nome = ?, unidade = ?, preco_centavos = ?, categoria = ?, descricao = ?, ativo = ?, busca = ?, atualizado_em = ?
+      `UPDATE produtos SET codigo = ?, ${CAMPOS_GRAVAR}, ativo = ?, busca = ?, atualizado_em = ?,
+         codigo_omie = CASE WHEN codigo = ? THEN codigo_omie ELSE NULL END
         WHERE empresa_id = ? AND id = ?`,
     )
-    .bind(p.codigo, p.nome, p.unidade, p.precoCentavos, p.categoria, p.descricao, ativo ? 1 : 0, buscaProduto(p), agoraIso(), empresaId, atual.id)
+    .bind(p.codigo, ...valoresGravar(p), ativo ? 1 : 0, buscaProduto(p), agoraIso(), p.codigo, empresaId, atual.id)
     .run();
   return c.json(await produtoPorId(db, empresaId, atual.id));
 });
@@ -114,45 +151,51 @@ rotasCatalogo.post('/importar', async (c) => {
   const { linhas } = await corpoJson(c);
   if (!Array.isArray(linhas) || linhas.length === 0) throw new HttpErro(400, 'Nenhuma linha para importar.');
   if (linhas.length > 1000) throw new HttpErro(400, 'Importe até 1.000 produtos por vez.');
-  const { results } = await db.prepare("SELECT id, codigo FROM produtos WHERE empresa_id = ? AND codigo <> ''").bind(empresaId).all<{ id: string; codigo: string }>();
+  const { results } = await db.prepare(`${SELECT_PRODUTO} WHERE empresa_id = ? AND codigo <> ''`).bind(empresaId).all<LinhaProduto>();
+  const existentes = new Map(results.map((r) => [r.codigo, produtoDaLinha(r)]));
   const porCodigo = new Map(results.map((r) => [r.codigo, r.id]));
   const vistos = new Set<string>();
   const resultado: ResultadoImportacaoProdutos = { criados: 0, atualizados: 0, erros: [] };
   const ops: D1PreparedStatement[] = [];
   const agora = agoraIso();
+  // Primeiro lê tudo: o clipe pode vir numa linha depois da régua que o usa.
+  const lidas: { n: number; p: DadosProduto }[] = [];
   linhas.forEach((bruto: unknown, i: number) => {
     const n = i + 2;
     try {
       if (!bruto || typeof bruto !== 'object') throw new HttpErro(400, 'Linha inválida.');
-      const p = lerProduto(bruto as Record<string, unknown>);
+      const linha = bruto as Record<string, unknown>;
+      // Planilha sem as colunas de medida/fixação não apaga o que já estava no produto.
+      const atual = typeof linha.codigo === 'string' ? existentes.get(linha.codigo.trim()) : undefined;
+      const medidas = atual ? Object.fromEntries(CAMPOS_MEDIDA.filter((k) => !(k in linha)).map((k) => [k, atual[k]])) : {};
+      const p = lerProduto({ ...medidas, ...linha });
       if (p.codigo && vistos.has(p.codigo)) throw new HttpErro(400, `Código ${p.codigo} repetido na planilha.`);
       if (p.codigo) vistos.add(p.codigo);
+      lidas.push({ n, p });
+    } catch (e) {
+      resultado.erros.push({ linha: n, motivo: (e as Error).message });
+    }
+  });
+  for (const { n, p } of lidas) {
+    try {
+      await conferirFixacao(db, empresaId, p, vistos);
       const existente = p.codigo ? porCodigo.get(p.codigo) : undefined;
       if (existente) {
         ops.push(
           db
-            .prepare(
-              `UPDATE produtos SET nome = ?, unidade = ?, preco_centavos = ?, categoria = ?, descricao = ?, ativo = 1, busca = ?, atualizado_em = ?
-                WHERE empresa_id = ? AND id = ?`,
-            )
-            .bind(p.nome, p.unidade, p.precoCentavos, p.categoria, p.descricao, buscaProduto(p), agora, empresaId, existente),
+            .prepare(`UPDATE produtos SET ${CAMPOS_GRAVAR}, ativo = 1, busca = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`)
+            .bind(...valoresGravar(p), buscaProduto(p), agora, empresaId, existente),
         );
         resultado.atualizados++;
       } else {
-        ops.push(
-          db
-            .prepare(
-              `INSERT INTO produtos (id, empresa_id, codigo, nome, unidade, preco_centavos, categoria, descricao, busca)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(crypto.randomUUID(), empresaId, p.codigo, p.nome, p.unidade, p.precoCentavos, p.categoria, p.descricao, buscaProduto(p)),
-        );
+        ops.push(db.prepare(SQL_INSERIR).bind(crypto.randomUUID(), empresaId, p.codigo, ...valoresGravar(p), buscaProduto(p)));
         resultado.criados++;
       }
     } catch (e) {
       resultado.erros.push({ linha: n, motivo: (e as Error).message });
     }
-  });
+  }
+  resultado.erros.sort((a, b) => a.linha - b.linha);
   for (let i = 0; i < ops.length; i += 200) await db.batch(ops.slice(i, i + 200));
   await registro(db, { empresaId, usuarioId: c.get('usuario').id, acao: 'catalogo.importado', detalhes: { criados: resultado.criados, atualizados: resultado.atualizados } }).run();
   return c.json(resultado);

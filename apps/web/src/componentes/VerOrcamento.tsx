@@ -114,7 +114,11 @@ export function VerOrcamento({ sessao, orcamento: o, meuLimiteBp, whatsappEmpres
             {o.itens.map((i) => (
               <li key={i.id} className="py-2.5 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-snug">{i.descricao}</p>
+                  <p className="text-sm leading-snug">
+                    {i.descricao}
+                    {i.automatico && <span className="ml-1.5 align-middle"><Selo>calculado</Selo></span>}
+                  </p>
+                  {i.detalhe && <p className="text-xs text-cellos-azul/80">{i.detalhe}</p>}
                   <p className="text-xs text-neutral-500">
                     {formatarQuantidade(i.quantidade)} {i.unidade} × {formatarMoeda(i.precoUnitarioCentavos)}
                     {i.precoUnitarioCentavos < i.precoTabelaCentavos && <span className="text-amber-700"> (tabela {formatarMoeda(i.precoTabelaCentavos)})</span>}

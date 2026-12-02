@@ -24,7 +24,7 @@ const TEXTO = rgb(0.13, 0.12, 0.11);
 // Fonte padrão do PDF (WinAnsi): troca o que ela não desenha (emoji, setas...) por "?".
 const EXTRAS_WINANSI = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
 function limpar(t: string): string {
-  return [...t.replace(/\t/g, ' ').replace(/\r/g, '')]
+  return [...t.replace(/\t/g, ' ').replace(/\r/g, '').replace(/≈/g, '~')]
     .map((ch) => (ch === '\n' || (ch >= ' ' && ch.charCodeAt(0) <= 0xff && !(ch.charCodeAt(0) >= 0x7f && ch.charCodeAt(0) < 0xa0)) || EXTRAS_WINANSI.has(ch) ? ch : '?'))
     .join('');
 }
@@ -185,16 +185,19 @@ export async function gerarPdfOrcamento(env: Env, empresaId: string, orcamentoId
   cabecalhoTabela();
   itens.forEach((it, i) => {
     const linhas = quebrar(it.codigo ? `${it.descricao} (cód. ${it.codigo})` : it.descricao, normal, 9, larguraDesc);
-    const altura = (linhas.length - 1) * 11.5 + 22;
+    const extra = it.detalhe ? quebrar(it.automatico ? `${it.detalhe} (fixação calculada)` : it.detalhe, normal, 8, larguraDesc) : it.automatico ? quebrar('Fixação calculada pela área', normal, 8, larguraDesc) : [];
+    const nLinhas = linhas.length + extra.length;
+    const altura = (nLinhas - 1) * 11.5 + 22;
     garantir(altura, cabecalhoTabela);
     escrever(String(i + 1), col.item + 4, y, { tam: 9, cor: CINZA });
     linhas.forEach((l, j) => escrever(l, col.desc, y - j * 11.5, { tam: 9 }));
+    extra.forEach((l, j) => escrever(l, col.desc, y - (linhas.length + j) * 11.5, { tam: 8, cor: CINZA }));
     escrever(formatarQuantidade(it.quantidade), 0, y, { tam: 9, direita: col.qtd });
     escrever(it.unidade, col.un - 30, y, { tam: 9, cor: CINZA });
     escrever(formatarMoeda(it.precoUnitarioCentavos), 0, y, { tam: 9, direita: col.preco });
     escrever(formatarMoeda(it.totalCentavos), 0, y, { tam: 9, fonte: negrito, direita: col.total });
     // Linha separadora entre o pé desta linha e o topo da próxima.
-    const base = y - (linhas.length - 1) * 11.5;
+    const base = y - (nLinhas - 1) * 11.5;
     page.drawLine({ start: { x: MARGEM, y: base - 6 }, end: { x: A4[0] - MARGEM, y: base - 6 }, thickness: 0.5, color: LINHA });
     y -= altura;
   });

@@ -1,4 +1,4 @@
-import { COLUNAS_PRODUTO, formatarMoeda, lerMoeda, lerPlanilha, normalizarCabecalho, type Produto, type ResultadoImportacaoProdutos } from '@crm/core';
+import { clipesPorM2, COLUNAS_PRODUTO, formatarMoeda, lerMoeda, lerPlanilha, normalizarCabecalho, type Produto, type ResultadoImportacaoProdutos } from '@crm/core';
 import { useMemo, useState } from 'react';
 import { api } from '../api';
 import { Aviso, botaoClass, botaoSecundarioClass, Campo, Cartao, inputClass, Janela, Selo, textareaClass, Vazio } from '../ui';
@@ -109,16 +109,38 @@ function FormProduto({ produto, onFechar, onSalvo }: { produto: Produto | null; 
     preco: produto ? (produto.precoCentavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '',
     categoria: produto?.categoria ?? '',
     descricao: produto?.descricao ?? '',
+    larguraMm: produto?.larguraMm ? String(produto.larguraMm) : '',
+    comprimentoMm: produto?.comprimentoMm ? String(produto.comprimentoMm) : '',
+    clipeCodigo: produto?.clipeCodigo ?? '',
+    parafusoCodigo: produto?.parafusoCodigo ?? '',
+    juntaMm: produto?.juntaMm ? String(produto.juntaMm) : '',
+    apoioMm: String(produto?.apoioMm ?? 400),
   });
+  const [medidas, setMedidas] = useState(Boolean(produto?.larguraMm || produto?.clipeCodigo));
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const preco = lerMoeda(form.preco);
+  const porM2 = form.clipeCodigo ? clipesPorM2({ larguraMm: Number(form.larguraMm) || null, juntaMm: Number(form.juntaMm) || 0, apoioMm: Number(form.apoioMm) || 0 }) : null;
 
   async function salvar(extra: Record<string, unknown> = {}) {
     setErro('');
     setSalvando(true);
     try {
-      const corpo = { codigo: form.codigo, nome: form.nome, unidade: form.unidade, precoCentavos: preco, categoria: form.categoria, descricao: form.descricao, ...extra };
+      const corpo = {
+        codigo: form.codigo,
+        nome: form.nome,
+        unidade: form.unidade,
+        precoCentavos: preco,
+        categoria: form.categoria,
+        descricao: form.descricao,
+        larguraMm: form.larguraMm,
+        comprimentoMm: form.comprimentoMm,
+        clipeCodigo: form.clipeCodigo,
+        parafusoCodigo: form.parafusoCodigo,
+        juntaMm: form.juntaMm || 0,
+        apoioMm: form.apoioMm,
+        ...extra,
+      };
       await api(produto ? 'PATCH' : 'POST', produto ? `/api/catalogo/${produto.id}` : '/api/catalogo', corpo);
       onSalvo();
     } catch (e) {
@@ -157,6 +179,39 @@ function FormProduto({ produto, onFechar, onSalvo }: { produto: Produto | null; 
         <Campo rotulo="Detalhes (uso interno)">
           <textarea className={textareaClass} rows={2} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
         </Campo>
+        {!medidas ? (
+          <button type="button" className="text-sm text-cellos-azul underline" onClick={() => setMedidas(true)}>
+            + Medidas da peça e fixação (régua, deck, revestimento)
+          </button>
+        ) : (
+          <fieldset className="border border-neutral-200 rounded-xl p-3 space-y-3">
+            <legend className="px-1 text-xs font-semibold text-neutral-600">Medidas e fixação</legend>
+            <p className="text-xs text-neutral-500">
+              Com unidade <strong>m²</strong>, largura e comprimento, o orçamento mostra quantas peças dão a área. Com o clipe, calcula sozinho os clipes (1 em cada cruzamento peça × apoio) e um parafuso por clipe.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Campo rotulo="Largura útil (mm)">
+                <input className={inputClass} inputMode="numeric" value={form.larguraMm} onChange={(e) => setForm({ ...form, larguraMm: e.target.value })} placeholder="155" />
+              </Campo>
+              <Campo rotulo="Comprimento (mm)">
+                <input className={inputClass} inputMode="numeric" value={form.comprimentoMm} onChange={(e) => setForm({ ...form, comprimentoMm: e.target.value })} placeholder="3660" />
+              </Campo>
+              <Campo rotulo="Código do clipe">
+                <input className={inputClass} value={form.clipeCodigo} onChange={(e) => setForm({ ...form, clipeCodigo: e.target.value })} placeholder="do catálogo" />
+              </Campo>
+              <Campo rotulo="Código do parafuso">
+                <input className={inputClass} value={form.parafusoCodigo} onChange={(e) => setForm({ ...form, parafusoCodigo: e.target.value })} placeholder="1 por clipe" />
+              </Campo>
+              <Campo rotulo="Junta entre peças (mm)">
+                <input className={inputClass} inputMode="numeric" value={form.juntaMm} onChange={(e) => setForm({ ...form, juntaMm: e.target.value })} placeholder="0" />
+              </Campo>
+              <Campo rotulo="Apoios a cada (mm)">
+                <input className={inputClass} inputMode="numeric" value={form.apoioMm} onChange={(e) => setForm({ ...form, apoioMm: e.target.value })} placeholder="400" />
+              </Campo>
+            </div>
+            {porM2 !== null && <p className="text-xs text-cellos-azul">≈ {porM2.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} clipes por m²</p>}
+          </fieldset>
+        )}
         {erro && <Aviso>{erro}</Aviso>}
         <div className="flex gap-2">
           {produto && (
@@ -173,7 +228,20 @@ function FormProduto({ produto, onFechar, onSalvo }: { produto: Produto | null; 
   );
 }
 
-const NOME_CAMPO: Record<string, string> = { codigo: 'Código', nome: 'Produto', unidade: 'Unidade', precoCentavos: 'Preço', categoria: 'Categoria', descricao: 'Detalhes' };
+const NOME_CAMPO: Record<string, string> = {
+  codigo: 'Código',
+  nome: 'Produto',
+  unidade: 'Unidade',
+  precoCentavos: 'Preço',
+  categoria: 'Categoria',
+  descricao: 'Detalhes',
+  larguraMm: 'Largura',
+  comprimentoMm: 'Comprimento',
+  clipeCodigo: 'Clipe',
+  parafusoCodigo: 'Parafuso',
+  juntaMm: 'Junta',
+  apoioMm: 'Apoio',
+};
 
 function ImportarProdutos({ onFechar, onFeito }: { onFechar: () => void; onFeito: () => void }) {
   const [texto, setTexto] = useState('');
@@ -246,6 +314,9 @@ function ImportarProdutos({ onFechar, onFeito }: { onFechar: () => void; onFeito
     <Janela titulo="Importar catálogo" onFechar={onFechar} largura="md:max-w-2xl">
       <p className="text-sm text-neutral-600">
         A primeira linha precisa ter os títulos. Reconhecemos: <strong>Produto</strong> (ou Nome/Descrição) e <strong>Preço</strong> (obrigatórios), Código, Unidade e Categoria.
+      </p>
+      <p className="text-xs text-neutral-500">
+        Para peças vendidas por m² com clipes: Largura (mm), Comprimento (mm), Clipe e Parafuso (códigos do próprio catálogo), Junta (mm) e Apoio (mm, espaçamento da estrutura). Sem essas colunas, o que já estava no produto fica como está.
       </p>
       <p className="text-xs text-neutral-500">Produto com código que já existe tem o preço e o nome atualizados. Copie as linhas do Excel e cole abaixo, ou escolha um arquivo CSV.</p>
       <label className={`${botaoSecundarioClass} h-10 inline-flex items-center cursor-pointer`}>

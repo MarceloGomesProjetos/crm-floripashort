@@ -1,4 +1,4 @@
-import { diasDesde, formatarMoeda, lerMoeda, MOTIVOS_PERDA, type EtapaFunil, type Oportunidade } from '@crm/core';
+import { diasDesde, formatarMoeda, lerMoeda, MOTIVOS_PERDA, type EnvioIntegracao, type EtapaFunil, type Oportunidade } from '@crm/core';
 import { useState } from 'react';
 import { api } from '../api';
 import { Aviso, botaoClass, botaoSecundarioClass, Campo, dataCurta, inputClass, Janela, Selo, textareaClass } from '../ui';
@@ -56,6 +56,19 @@ export function JanelaOportunidade({ sessao, oportunidade: o, etapas, diasAlerta
       setNota('');
       setOk('Anotação registrada na linha do tempo.');
       onAlterada();
+    } catch (e) {
+      setErro((e as Error).message);
+    }
+  }
+
+  async function enviarOmie() {
+    setErro('');
+    setOk('');
+    try {
+      const r = await api<{ envios: EnvioIntegracao[] }>('POST', `/api/integracoes/omie/oportunidades/${o.id}`);
+      const falhas = r.envios.filter((v) => v.status === 'erro');
+      if (falhas.length) setErro(`Omie: ${falhas.map((v) => v.erro).join(' ')}`);
+      else setOk('Enviado ao Omie. Acompanhe em Empresa → Omie.');
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -187,6 +200,11 @@ export function JanelaOportunidade({ sessao, oportunidade: o, etapas, diasAlerta
             </button>
           </div>
         </div>
+      )}
+      {o.status === 'ganha' && sessao.plano === 'integrado' && veTudo(sessao.papel) && (
+        <button type="button" className={`${botaoSecundarioClass} w-full h-10`} disabled={salvando} onClick={enviarOmie}>
+          Enviar ao Omie de novo
+        </button>
       )}
       {o.status !== 'aberta' && (
         <button type="button" className={`${botaoSecundarioClass} w-full h-10`} disabled={salvando} onClick={() => alterar({ status: 'aberta' })}>

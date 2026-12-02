@@ -53,9 +53,16 @@ export interface LinhaProduto {
   descricao: string;
   ativo: number;
   atualizado_em: string;
+  largura_mm: number | null;
+  comprimento_mm: number | null;
+  clipe_codigo: string;
+  parafuso_codigo: string;
+  junta_mm: number;
+  apoio_mm: number;
 }
 
-export const SELECT_PRODUTO = 'SELECT id, codigo, nome, unidade, preco_centavos, categoria, descricao, ativo, atualizado_em FROM produtos';
+export const SELECT_PRODUTO =
+  'SELECT id, codigo, nome, unidade, preco_centavos, categoria, descricao, ativo, atualizado_em, largura_mm, comprimento_mm, clipe_codigo, parafuso_codigo, junta_mm, apoio_mm FROM produtos';
 
 export const produtoDaLinha = (l: LinhaProduto): Produto => ({
   id: l.id,
@@ -67,6 +74,12 @@ export const produtoDaLinha = (l: LinhaProduto): Produto => ({
   descricao: l.descricao,
   ativo: l.ativo === 1,
   atualizadoEm: l.atualizado_em,
+  larguraMm: l.largura_mm,
+  comprimentoMm: l.comprimento_mm,
+  clipeCodigo: l.clipe_codigo,
+  parafusoCodigo: l.parafuso_codigo,
+  juntaMm: l.junta_mm,
+  apoioMm: l.apoio_mm,
 });
 
 export async function produtoPorId(db: D1Database, empresaId: string, id: string): Promise<Produto | null> {
@@ -144,12 +157,12 @@ export async function itensDoOrcamento(db: D1Database, empresaId: string, orcame
   const { results } = await db
     .prepare(
       `SELECT id, produto_id AS produtoId, codigo, descricao, unidade, quantidade, preco_unitario_centavos AS precoUnitarioCentavos,
-              preco_tabela_centavos AS precoTabelaCentavos, total_centavos AS totalCentavos
+              preco_tabela_centavos AS precoTabelaCentavos, total_centavos AS totalCentavos, automatico, detalhe
          FROM itens_orcamento WHERE empresa_id = ? AND orcamento_id = ? ORDER BY ordem`,
     )
     .bind(empresaId, orcamentoId)
-    .all<ItemOrcamento>();
-  return results;
+    .all<Omit<ItemOrcamento, 'automatico'> & { automatico: number }>();
+  return results.map((i) => ({ ...i, automatico: i.automatico === 1 }));
 }
 
 const SELECT_APROVACAO = `SELECT a.id, a.orcamento_id AS orcamentoId, o.numero AS orcamentoNumero, c.nome AS clienteNome, s.nome AS solicitanteNome,

@@ -23,6 +23,8 @@ export interface Env {
   WHATSAPP_APP_SECRET?: string;
   /** Texto combinado com a Meta na hora de cadastrar o webhook. */
   WHATSAPP_VERIFY_TOKEN?: string;
+  /** Endereço da API do Omie (padrão https://app.omie.com.br/api/v1). Só muda em teste. */
+  OMIE_BASE_URL?: string;
   /** "true" só em desenvolvimento: sem WhatsApp configurado, o código vai para o log. */
   DEV?: string;
 }

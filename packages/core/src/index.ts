@@ -430,6 +430,18 @@ export interface Produto {
   descricao: string;
   ativo: boolean;
   atualizadoEm: string;
+  /** Largura útil da peça em mm (réguas, painéis). Null quando não se aplica. */
+  larguraMm: number | null;
+  /** Comprimento padrão da peça em mm. */
+  comprimentoMm: number | null;
+  /** Código (no catálogo) do clipe da fixação oculta. Vazio = sem fixação automática. */
+  clipeCodigo: string;
+  /** Código (no catálogo) do parafuso do clipe (um por clipe). */
+  parafusoCodigo: string;
+  /** Junta entre peças (mm). */
+  juntaMm: number;
+  /** Espaçamento entre os apoios da estrutura (mm). */
+  apoioMm: number;
 }
 
 export const STATUS_ORCAMENTO = ['rascunho', 'aguardando', 'enviado', 'aceito', 'recusado'] as const;
@@ -453,11 +465,16 @@ export interface ItemEntrada {
   precoUnitarioCentavos: number;
   /** Preço do catálogo no momento (para medir o desconto real). Item avulso: igual ao preço unitário. */
   precoTabelaCentavos: number;
+  /** Item calculado pelo Cellos (clipes e parafusos da fixação). O editor recalcula sozinho. */
+  automatico?: boolean;
 }
 
 export interface ItemOrcamento extends ItemEntrada {
   id: string;
   totalCentavos: number;
+  automatico: boolean;
+  /** Informação extra calculada (ex.: "≈ 23 peças de 3,66 m"). Sai no PDF. */
+  detalhe: string;
 }
 
 export interface Totais {
@@ -535,7 +552,8 @@ export interface WhatsappEmpresa {
 }
 
 /** Colunas reconhecidas na importação do catálogo. */
-export const COLUNAS_PRODUTO: Record<string, keyof Pick<Produto, 'codigo' | 'nome' | 'unidade' | 'precoCentavos' | 'categoria' | 'descricao'>> = {
+export type CampoProduto = keyof Pick<Produto, 'codigo' | 'nome' | 'unidade' | 'precoCentavos' | 'categoria' | 'descricao' | 'larguraMm' | 'comprimentoMm' | 'clipeCodigo' | 'parafusoCodigo' | 'juntaMm' | 'apoioMm'>;
+export const COLUNAS_PRODUTO: Record<string, CampoProduto> = {
   codigo: 'codigo',
   cod: 'codigo',
   sku: 'codigo',
@@ -560,6 +578,21 @@ export const COLUNAS_PRODUTO: Record<string, keyof Pick<Produto, 'codigo' | 'nom
   detalhes: 'descricao',
   observacao: 'descricao',
   observacoes: 'descricao',
+  largura: 'larguraMm',
+  'largura (mm)': 'larguraMm',
+  'largura mm': 'larguraMm',
+  comprimento: 'comprimentoMm',
+  'comprimento (mm)': 'comprimentoMm',
+  'comprimento mm': 'comprimentoMm',
+  clipe: 'clipeCodigo',
+  'codigo do clipe': 'clipeCodigo',
+  parafuso: 'parafusoCodigo',
+  'codigo do parafuso': 'parafusoCodigo',
+  junta: 'juntaMm',
+  'junta (mm)': 'juntaMm',
+  apoio: 'apoioMm',
+  'apoio (mm)': 'apoioMm',
+  'espacamento dos apoios': 'apoioMm',
 };
 
 export interface ResultadoImportacaoProdutos {
@@ -572,4 +605,195 @@ export interface ResultadoImportacaoProdutos {
 export function textoPropostaWhatsapp(p: { contato: string; empresa: string; numero: number; total: number; link: string }): string {
   const primeiro = p.contato.trim().split(/\s+/)[0] || '';
   return `Olá${primeiro ? `, ${primeiro}` : ''}! Segue a proposta nº ${p.numero} da ${p.empresa}, no valor de ${formatarMoeda(p.total)}.\n\n${p.link}\n\nQualquer dúvida, estou à disposição.`;
+}
+
+// ---------------------------------------------------------------------------
+// Fase D: medidas e fixação por produto, painel de vendas, Omie e implantação.
+// ---------------------------------------------------------------------------
+
+/** Medidas e fixação de um produto (o que o cálculo precisa). */
+export type MedidasProduto = Pick<Produto, 'unidade' | 'larguraMm' | 'comprimentoMm' | 'clipeCodigo' | 'parafusoCodigo' | 'juntaMm' | 'apoioMm'>;
+
+/** Unidade de área ("m²", "m2", "M2"). */
+export const ehUnidadeArea = (u: string) => /^m(²|2)$/i.test(u.trim());
+
+/**
+ * Área em m² coberta por uma quantidade: na unidade m² é a própria quantidade;
+ * por peça, quantidade × largura × comprimento. Null quando não dá para saber.
+ */
+export function areaDoItem(p: MedidasProduto, quantidade: number): number | null {
+  if (ehUnidadeArea(p.unidade)) return quantidade;
+  if (p.larguraMm && p.comprimentoMm && /^(p[çc]|pe[çc]a|un|unid|barra|r[ée]gua)/i.test(p.unidade.trim())) {
+    return (quantidade * p.larguraMm * p.comprimentoMm) / 1e6;
+  }
+  return null;
+}
+
+/** Peças inteiras para cobrir a área (sem perda). Null sem largura e comprimento. */
+export function pecasNecessarias(areaM2: number, larguraMm: number | null, comprimentoMm: number | null): number | null {
+  if (!larguraMm || !comprimentoMm || areaM2 <= 0) return null;
+  return Math.ceil(areaM2 / ((larguraMm * comprimentoMm) / 1e6) - 1e-9);
+}
+
+/** Clipes por m²: um em cada cruzamento peça × apoio da estrutura. (1 ÷ (largura + junta)) × (1 ÷ apoio), em metros. */
+export function clipesPorM2(p: Pick<MedidasProduto, 'larguraMm' | 'juntaMm' | 'apoioMm'>): number | null {
+  if (!p.larguraMm || p.larguraMm <= 0 || !p.apoioMm || p.apoioMm <= 0) return null;
+  return 1 / ((p.larguraMm + (p.juntaMm || 0)) / 1000) / (p.apoioMm / 1000);
+}
+
+/** "≈ 23 peças de 3,66 m" para itens vendidos por m² com medida conhecida. */
+export function detalheDoItem(p: MedidasProduto, quantidade: number): string {
+  if (!ehUnidadeArea(p.unidade)) return '';
+  const pecas = pecasNecessarias(quantidade, p.larguraMm, p.comprimentoMm);
+  if (!pecas) return '';
+  const comp = (p.comprimentoMm! / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  return `≈ ${pecas} peça${pecas > 1 ? 's' : ''} de ${comp} m`;
+}
+
+export interface LinhaFixacao {
+  /** Código do clipe ou parafuso no catálogo. */
+  codigo: string;
+  tipo: 'clipe' | 'parafuso';
+  quantidade: number;
+}
+
+/**
+ * Fixação oculta somada para o orçamento todo: para cada peça com clipe definido,
+ * clipes = arredonda para cima (área × clipes por m²) e um parafuso por clipe. Itens iguais se somam.
+ */
+export function calcularFixacao(itens: { produto: MedidasProduto | null | undefined; quantidade: number }[]): LinhaFixacao[] {
+  const soma = new Map<string, LinhaFixacao>();
+  const somar = (codigo: string, tipo: LinhaFixacao['tipo'], q: number) => {
+    const chave = `${tipo}:${codigo}`;
+    const atual = soma.get(chave);
+    if (atual) atual.quantidade += q;
+    else soma.set(chave, { codigo, tipo, quantidade: q });
+  };
+  for (const { produto: p, quantidade } of itens) {
+    if (!p?.clipeCodigo) continue;
+    const area = areaDoItem(p, quantidade);
+    const porM2 = clipesPorM2(p);
+    if (area === null || porM2 === null || area <= 0) continue;
+    const clipes = Math.ceil(area * porM2 - 1e-9);
+    somar(p.clipeCodigo, 'clipe', clipes);
+    if (p.parafusoCodigo) somar(p.parafusoCodigo, 'parafuso', clipes);
+  }
+  return [...soma.values()];
+}
+
+/** Lê um número inteiro de milímetros ("155", "155 mm", "0,155 m" não). Null se vazio. */
+export function lerMilimetros(v: unknown): number | null | undefined {
+  if (v === undefined || v === null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).replace(/mm/i, '').trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0 || n > 100_000) return undefined;
+  return Math.round(n);
+}
+
+// --- Painel de vendas ---------------------------------------------------------
+
+/** "2026-12" → limites do mês em UTC, considerando o horário de Brasília. */
+export function limitesDoMes(mes: string): { de: string; ate: string } {
+  const [a, m] = mes.split('-').map(Number);
+  const de = new Date(Date.UTC(a, m - 1, 1) - FUSO_MINUTOS * 60_000);
+  const ate = new Date(Date.UTC(a, m, 1) - FUSO_MINUTOS * 60_000);
+  return { de: de.toISOString(), ate: ate.toISOString() };
+}
+
+export const mesValido = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+
+/** "2026-12" → "dezembro de 2026". */
+export function nomeDoMes(mes: string): string {
+  const [a, m] = mes.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, 15)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+export interface PainelVendas {
+  mes: string;
+  /** Oportunidades abertas agora, por etapa. */
+  funil: { etapaId: string; nome: string; quantidade: number; valorCentavos: number }[];
+  /** Das oportunidades criadas no mês: quantas chegaram a cada etapa (ou foram ganhas). */
+  conversao: { etapaId: string; nome: string; chegaram: number; taxaBp: number }[];
+  resumo: {
+    criadas: number;
+    ganhas: number;
+    perdidas: number;
+    valorGanhoCentavos: number;
+    ticketMedioCentavos: number;
+    /** Ganhas ÷ (ganhas + perdidas) no mês. */
+    taxaFechamentoBp: number;
+  };
+  previsao: {
+    /** Já ganho no mês. */
+    ganhoCentavos: number;
+    /** Abertas com previsão de fechamento no mês. */
+    abertoCentavos: number;
+    abertas: number;
+    /** Abertas com previsão vencida (antes de hoje) e ainda sem fechar. */
+    atrasadas: number;
+  };
+  ranking: { usuarioId: string; nome: string; ganhas: number; valorCentavos: number; abertas: number; valorAbertoCentavos: number }[];
+  motivosPerda: { motivo: string; quantidade: number }[];
+  /** Só nos planos com orçamentos. */
+  propostas: { enviadas: number; aceitas: number; valorEnviadoCentavos: number } | null;
+  /** Meses anteriores (para o gráfico de barras): valor ganho por mês. */
+  historico: { mes: string; valorCentavos: number; ganhas: number }[];
+}
+
+// --- Integração Omie ----------------------------------------------------------
+
+export type EntidadeEnvio = 'cliente' | 'oportunidade' | 'pedido';
+export type StatusEnvio = 'pendente' | 'ok' | 'erro';
+
+export interface ConfigOmie {
+  /** Conta corrente padrão do pedido de venda (nCodCC). */
+  contaCorrente: number | null;
+  /** Categoria de receita do pedido (ex.: "1.01.01"). */
+  categoria: string;
+  /** Envia o pedido de venda ao ganhar (senão, só cliente e oportunidade). */
+  enviarPedido: boolean;
+  /** Etapa do pedido no Omie ("10" = proposta/orçamento, "20" = separar estoque...). */
+  etapaPedido: string;
+}
+
+export const CONFIG_OMIE_PADRAO: ConfigOmie = { contaCorrente: null, categoria: '1.01.01', enviarPedido: true, etapaPedido: '10' };
+
+export interface IntegracaoOmie {
+  configurada: boolean;
+  ativo: boolean;
+  /** App key (mostrada pela metade). */
+  chave: string;
+  config: ConfigOmie;
+  pendentes: number;
+  erros: number;
+}
+
+export interface EnvioIntegracao {
+  id: string;
+  entidade: EntidadeEnvio;
+  entidadeId: string;
+  descricao: string;
+  status: StatusEnvio;
+  tentativas: number;
+  codigoExterno: string | null;
+  erro: string | null;
+  atualizadoEm: string;
+}
+
+export const NOME_ENTIDADE_ENVIO: Record<EntidadeEnvio, string> = { cliente: 'Cliente', oportunidade: 'Oportunidade', pedido: 'Pedido de venda' };
+
+// --- Implantação e configuração (Painel FloripaShort) --------------------------
+
+export interface ItemChecklist {
+  chave: string;
+  titulo: string;
+  ok: boolean;
+  /** Obrigatório para o piloto (false = recomendado). */
+  obrigatorio: boolean;
+  detalhe: string;
+}
+
+export interface ResultadoImportacaoEquipe {
+  criados: number;
+  atualizados: number;
+  erros: { linha: number; motivo: string }[];
 }

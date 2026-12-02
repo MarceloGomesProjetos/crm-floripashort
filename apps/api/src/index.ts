@@ -15,6 +15,8 @@ import { rotasTarefas } from './rotas/tarefas';
 import { rotasCatalogo } from './rotas/catalogo';
 import { rotasOrcamentos } from './rotas/orcamentos';
 import { rotasWhatsapp } from './rotas/whatsapp';
+import { rotasPainel } from './rotas/painel';
+import { rotasIntegracoes } from './rotas/integracoes';
 import { lerLogo } from './logo';
 import { gerarPdfOrcamento } from './pdf';
 
@@ -67,6 +69,8 @@ app.route('/api/tarefas', rotasTarefas);
 app.route('/api/catalogo', rotasCatalogo);
 app.route('/api/orcamentos', rotasOrcamentos);
 app.route('/api/whatsapp', rotasWhatsapp);
+app.route('/api/painel', rotasPainel);
+app.route('/api/integracoes', rotasIntegracoes);
 
 /** Link público da proposta (o que o cliente recebe no WhatsApp). O token é aleatório e só existe no orçamento. */
 app.get('/p/:token', async (c) => {
