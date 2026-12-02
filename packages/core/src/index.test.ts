@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { dataValida, documentoValido, formatarDocumento, formatarTelefone, gerarSlug, hojeLocal, lerMoeda, lerPlanilha, normalizarTelefone, podeGerenciar, somarDias, telefoneValido } from './index';
+import {
+  areaDoItem,
+  calcularFixacao,
+  clipesPorM2,
+  dataValida,
+  detalheDoItem,
+  documentoValido,
+  formatarDocumento,
+  formatarTelefone,
+  gerarSlug,
+  hojeLocal,
+  lerMilimetros,
+  lerMoeda,
+  lerPlanilha,
+  limitesDoMes,
+  mesValido,
+  nomeDoMes,
+  normalizarTelefone,
+  pecasNecessarias,
+  podeGerenciar,
+  somarDias,
+  telefoneValido,
+} from './index';
 
 describe('core', () => {
   it('telefones', () => {
@@ -85,5 +107,40 @@ describe('orçamentos', () => {
     expect(t).toContain('Olá, Carlos!');
     expect(t).toContain('nº 12');
     expect(t).toContain('https://x/p/abc');
+  });
+});
+
+describe('Fase D: medidas, fixação e painel', () => {
+  const regua = { unidade: 'm²', larguraMm: 155, comprimentoMm: 3660, clipeCodigo: 'CL', parafusoCodigo: 'PF', juntaMm: 0, apoioMm: 400 };
+  it('conta peças e clipes pela regra 1 clipe por cruzamento peça × apoio', () => {
+    // 1 ÷ 0,155 ÷ 0,4 = 16,13 clipes/m²
+    expect(clipesPorM2(regua)).toBeCloseTo(16.129, 2);
+    expect(pecasNecessarias(20, 155, 3660)).toBe(36);
+    expect(detalheDoItem(regua, 20)).toBe('≈ 36 peças de 3,66 m');
+    expect(detalheDoItem({ ...regua, unidade: 'un' }, 20)).toBe('');
+    // Deck com junta de 4 mm: (0,148 + 0,004) → 1 ÷ 0,152 ÷ 0,4
+    const deck = { ...regua, larguraMm: 148, juntaMm: 4, clipeCodigo: 'CL2', parafusoCodigo: 'PF' };
+    const fix = calcularFixacao([
+      { produto: regua, quantidade: 20 },
+      { produto: deck, quantidade: 10 },
+      { produto: { ...regua, clipeCodigo: '' }, quantidade: 50 },
+      { produto: null, quantidade: 3 },
+    ]);
+    expect(fix).toEqual([
+      { codigo: 'CL', tipo: 'clipe', quantidade: 323 },
+      { codigo: 'PF', tipo: 'parafuso', quantidade: 323 + 165 },
+      { codigo: 'CL2', tipo: 'clipe', quantidade: 165 },
+    ]);
+    // Por peça: área = peças × largura × comprimento.
+    expect(areaDoItem({ ...regua, unidade: 'pç' }, 10)).toBeCloseTo(5.673, 3);
+    expect(areaDoItem({ ...regua, unidade: 'kit' }, 10)).toBeNull();
+  });
+  it('lê milímetros e limites do mês em Brasília', () => {
+    expect(lerMilimetros('155 mm')).toBe(155);
+    expect(lerMilimetros('')).toBeNull();
+    expect(lerMilimetros('abc')).toBeUndefined();
+    expect(limitesDoMes('2026-12')).toEqual({ de: '2026-12-01T03:00:00.000Z', ate: '2027-01-01T03:00:00.000Z' });
+    expect(mesValido('2026-13')).toBe(false);
+    expect(nomeDoMes('2026-03')).toBe('março de 2026');
   });
 });

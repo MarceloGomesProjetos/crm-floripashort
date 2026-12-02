@@ -1,5 +1,5 @@
 // Dados usados em várias telas.
-import type { Membro, Papel, Produto } from '@crm/core';
+import type { Membro, Papel, Plano, Produto } from '@crm/core';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 
@@ -37,6 +37,7 @@ export interface Sessao {
   empresaNome: string;
   /** Plano com orçamentos (Profissional ou Integrado). */
   temOrcamentos: boolean;
+  plano: Plano;
   abrirOrcamento: (id: string) => void;
   novoOrcamento: (preset: PresetOrcamento) => void;
 }

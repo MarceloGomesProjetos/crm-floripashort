@@ -1,5 +1,7 @@
 import {
+  calcularFixacao,
   calcularTotais,
+  detalheDoItem,
   formatarMoeda,
   formatarPercentual,
   hojeLocal,
@@ -47,7 +49,8 @@ function formDoOrcamento(o: Orcamento): Form {
   return {
     cliente: { id: o.clienteId, nome: o.clienteNome },
     oportunidadeId: o.oportunidadeId ?? '',
-    itens: o.itens.map((i) => ({
+    // Clipes e parafusos calculados não entram no formulário: o editor recalcula pela área.
+    itens: o.itens.filter((i) => !i.automatico).map((i) => ({
       chave: i.id,
       produtoId: i.produtoId,
       codigo: i.codigo,
@@ -110,8 +113,23 @@ export function EditorOrcamento({ sessao, orcamento, preset, meuLimiteBp, onCanc
   const lidos = form.itens.map((i) => ({ q: lerQuantidade(i.quantidade), p: lerMoeda(i.preco) }));
   const itensValidos = lidos.every((l) => l.q !== null && l.p !== null);
   const descontoBp = lerPercentual(form.desconto);
+
+  // Fixação oculta (clipes e parafusos) calculada pela área das peças que têm clipe no cadastro.
+  const porId = useMemo(() => new Map(catalogo.produtos.map((p) => [p.id, p])), [catalogo.produtos]);
+  const porCodigo = useMemo(() => new Map(catalogo.produtos.filter((p) => p.codigo).map((p) => [p.codigo, p])), [catalogo.produtos]);
+  const manuais = new Set(form.itens.map((i) => i.produtoId).filter(Boolean));
+  const linhasFixacao = calcularFixacao(form.itens.map((i, k) => ({ produto: i.produtoId ? porId.get(i.produtoId) : null, quantidade: lidos[k].q ?? 0 })));
+  const fixacao = linhasFixacao.flatMap((l) => {
+    const p = porCodigo.get(l.codigo);
+    return p && !manuais.has(p.id) ? [{ produto: p, quantidade: l.quantidade, tipo: l.tipo }] : [];
+  });
+  const fixacaoFaltando = linhasFixacao.filter((l) => !porCodigo.has(l.codigo)).map((l) => l.codigo);
+
   const totais = calcularTotais(
-    form.itens.map((i, k) => ({ quantidade: lidos[k].q ?? 0, precoUnitarioCentavos: lidos[k].p ?? 0, precoTabelaCentavos: i.precoTabela ?? lidos[k].p ?? 0 })),
+    [
+      ...form.itens.map((i, k) => ({ quantidade: lidos[k].q ?? 0, precoUnitarioCentavos: lidos[k].p ?? 0, precoTabelaCentavos: i.precoTabela ?? lidos[k].p ?? 0 })),
+      ...fixacao.map((f) => ({ quantidade: f.quantidade, precoUnitarioCentavos: f.produto.precoCentavos, precoTabelaCentavos: f.produto.precoCentavos })),
+    ],
     descontoBp ?? 0,
   );
   const aprovado = orcamento?.descontoAprovadoBp ?? 0;
@@ -119,6 +137,14 @@ export function EditorOrcamento({ sessao, orcamento, preset, meuLimiteBp, onCanc
 
   const mudarItem = (chave: string, campo: Partial<ItemForm>) => setForm((f) => ({ ...f, itens: f.itens.map((i) => (i.chave === chave ? { ...i, ...campo } : i)) }));
   const tirarItem = (chave: string) => setForm((f) => ({ ...f, itens: f.itens.filter((i) => i.chave !== chave) }));
+  /** Passa um item calculado para a lista normal, para mudar a quantidade à mão. */
+  function ajustarFixacao(p: Produto, quantidade: number) {
+    setForm((f) => ({
+      ...f,
+      itens: [...f.itens, { chave: novaChave(), produtoId: p.id, codigo: p.codigo, descricao: p.nome, unidade: p.unidade, quantidade: String(quantidade), preco: precoTexto(p.precoCentavos), precoTabela: p.precoCentavos }],
+    }));
+  }
+
   function adicionar(p: Produto | null) {
     setForm((f) => ({
       ...f,
@@ -143,7 +169,10 @@ export function EditorOrcamento({ sessao, orcamento, preset, meuLimiteBp, onCanc
       const corpo = {
         clienteId: form.cliente.id,
         oportunidadeId: form.oportunidadeId || null,
-        itens: form.itens.map((i, k) => ({ produtoId: i.produtoId, codigo: i.codigo, descricao: i.descricao, unidade: i.unidade, quantidade: lidos[k].q, precoUnitarioCentavos: lidos[k].p })),
+        itens: [
+          ...form.itens.map((i, k) => ({ produtoId: i.produtoId, codigo: i.codigo, descricao: i.descricao, unidade: i.unidade, quantidade: lidos[k].q, precoUnitarioCentavos: lidos[k].p })),
+          ...fixacao.map((f) => ({ produtoId: f.produto.id, codigo: f.produto.codigo, descricao: f.produto.nome, unidade: f.produto.unidade, quantidade: f.quantidade, precoUnitarioCentavos: f.produto.precoCentavos, automatico: true })),
+        ],
         descontoBp,
         validade: form.validade,
         observacoes: form.observacoes,
@@ -228,7 +257,17 @@ export function EditorOrcamento({ sessao, orcamento, preset, meuLimiteBp, onCanc
                     <button type="button" className="md:hidden h-11 w-9 shrink-0 text-neutral-400 text-xl" onClick={() => tirarItem(i.chave)} aria-label="Tirar item">
                       ×
                     </button>
+                    {(() => {
+                      const prod = i.produtoId ? porId.get(i.produtoId) : undefined;
+                      const det = prod && l.q ? detalheDoItem(prod, l.q) : '';
+                      return det ? <span className="hidden md:block text-[11px] text-cellos-azul/80 px-1 pt-0.5">{det}</span> : null;
+                    })()}
                   </div>
+                  {(() => {
+                    const prod = i.produtoId ? porId.get(i.produtoId) : undefined;
+                    const det = prod && l.q ? detalheDoItem(prod, l.q) : '';
+                    return det ? <p className="md:hidden text-xs text-cellos-azul/80 -mt-1">{det}</p> : null;
+                  })()}
                   <div className="grid grid-cols-[1fr_76px_1.3fr] gap-2 md:contents">
                     <label className="text-[11px] text-neutral-500 md:contents">
                       <span className="md:hidden">Qtd.</span>
@@ -254,6 +293,30 @@ export function EditorOrcamento({ sessao, orcamento, preset, meuLimiteBp, onCanc
               );
             })}
           </ul>
+
+          {fixacao.length > 0 && (
+            <div className="rounded-xl bg-cellos-fundo border border-cellos-areia/60 p-3 space-y-2">
+              <p className="text-xs font-semibold text-cellos-azul">Fixação calculada pela área</p>
+              <ul className="space-y-1.5">
+                {fixacao.map((f) => (
+                  <li key={f.produto.id} className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{f.produto.nome}</span>
+                      <span className="block text-xs text-neutral-500">
+                        {f.quantidade} {f.produto.unidade} × {formatarMoeda(f.produto.precoCentavos)}
+                      </span>
+                    </span>
+                    <span className="font-semibold shrink-0">{formatarMoeda(totalItem(f.quantidade, f.produto.precoCentavos))}</span>
+                    <button type="button" className="text-xs text-cellos-azul underline shrink-0" onClick={() => ajustarFixacao(f.produto, f.quantidade)}>
+                      ajustar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11px] text-neutral-500">Um clipe em cada cruzamento da peça com o apoio da estrutura, e um parafuso por clipe. Muda sozinho quando a área muda; toque em ajustar para definir à mão.</p>
+            </div>
+          )}
+          {fixacaoFaltando.length > 0 && <Aviso>Fixação sem produto no catálogo: {fixacaoFaltando.join(', ')}. Cadastre (ou reative) para entrar no orçamento.</Aviso>}
 
           <div className="space-y-1.5 pt-1">
             <input className={inputClass} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={catalogo.produtos.length ? `Buscar no catálogo (${catalogo.produtos.length} produtos)` : 'Catálogo vazio: use item avulso'} aria-label="Buscar produto" />

@@ -16,6 +16,7 @@ import {
   type LinhaOportunidade,
 } from '../crm';
 import { HttpErro } from '../env';
+import { emSegundoPlano, enviarGanhoAoOmie } from '../omie';
 
 export const rotasFunil = new Hono<AppTipos>();
 
@@ -202,6 +203,7 @@ rotasFunil.patch('/oportunidades/:id', exigeEmpresa(), async (c) => {
     ops.push(db.prepare('UPDATE tarefas SET concluida_em = ? WHERE empresa_id = ? AND oportunidade_id = ? AND concluida_em IS NULL').bind(agoraIso(), empresaId, atual.id));
   }
   await db.batch(ops);
+  if (status === 'ganha' && atual.status !== 'ganha') await emSegundoPlano(c, enviarGanhoAoOmie(c.env, empresaId, atual.id));
   return c.json(await exigeOportunidade(c, atual.id));
 });
 

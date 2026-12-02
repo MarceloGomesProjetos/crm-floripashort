@@ -4,6 +4,7 @@
 import { FUSO_MINUTOS, hojeLocal } from '@crm/core';
 import { agoraIso, evento } from './crm';
 import type { Env } from './env';
+import { processarFilaOmie } from './omie';
 import { enviarTemplateWhatsapp } from './whatsapp';
 
 export const CRON_LEMBRETES = '*/15 * * * *';
@@ -124,5 +125,7 @@ export async function rodarCron(cron: string, env: Env, agora = new Date()) {
     await enviarResumos(env, agora);
   } else {
     await enviarLembretes(env, agora);
+    // Reenvio ao Omie do que falhou (ou ficou esperando).
+    await processarFilaOmie(env, undefined, agora);
   }
 }
