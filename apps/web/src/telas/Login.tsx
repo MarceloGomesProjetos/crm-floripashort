@@ -46,7 +46,7 @@ export function Login({ onEntrar }: { onEntrar: (token: string) => void }) {
       >
         <div className="text-center space-y-1 pb-1">
           <h1>
-            <img src="/marca/cellos-logo.png" alt="Cellos por FloripaShort" className="mx-auto w-40 md:w-48 h-auto" />
+            <img src="/marca/cellos-logo.png" alt="Cellos por FloripaShort" className="mx-auto w-64 md:w-80 h-auto mb-3" />
           </h1>
           <p className="text-sm text-neutral-500">Entre com seu celular</p>
         </div>
