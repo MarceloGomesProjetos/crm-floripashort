@@ -276,25 +276,23 @@ describe('integração Omie', () => {
     expect(ruim.corpo.message[0]).toContain('chave de acesso');
   });
 
-  it('ao ganhar: cliente, oportunidade e pedido com os itens do orçamento aceito, com as chaves da empresa', async () => {
+  it('ao ganhar: cliente e pedido com os itens do orçamento aceito (a oportunidade fica só no Cellos), com as chaves da empresa', async () => {
     const c = await cenario();
     await ligarOmie(c.donoA, c.a);
     await chamar('PATCH', `/api/empresa/membros/${c.vera}`, { token: c.donoA, empresa: c.a, corpo: { codigoOmie: 4321 } });
     const { orc, oportunidadeId } = await orcamentoAceito(c);
-    expect(omie.map((x) => x.call)).toEqual(['UpsertCliente', 'IncluirOportunidade', 'ConsultarProduto', 'IncluirPedido']);
+    expect(omie.map((x) => x.call)).toEqual(['UpsertCliente', 'ConsultarProduto', 'IncluirPedido']);
     expect(omie.every((x) => x.appKey === '1234567890' && x.appSecret === 'segredo-omie-abc')).toBe(true);
     expect(omie[0].param).toMatchObject({ razao_social: 'Construtora São José', cnpj_cpf: '11222333000181', telefone1_ddd: '48', telefone1_numero: '998887777', cidade: 'Florianópolis', estado: 'SC', pessoa_fisica: 'N' });
     expect(omie[0].param.codigo_cliente_integracao).toHaveLength(20);
-    expect(omie[1].param.identificacao).toMatchObject({ nCodConta: 5001, cDesOp: 'Deck da obra' });
-    expect(omie[3].param.cabecalho).toMatchObject({ codigo_cliente: 5001, etapa: '10', codigo_parcela: '000', quantidade_itens: 1 });
+    expect(omie[2].param.cabecalho).toMatchObject({ codigo_cliente: 5001, etapa: '10', codigo_parcela: '000', quantidade_itens: 1 });
     // Desconto geral de 5% distribuído no preço: R$ 200,00 → R$ 190,00.
-    expect(omie[3].param.det[0].produto).toEqual({ codigo_produto: 3001, quantidade: 10, valor_unitario: 190 });
-    expect(omie[3].param.informacoes_adicionais).toMatchObject({ codigo_conta_corrente: 777, codigo_categoria: '1.01.01' });
-    expect(omie[3].param.observacoes.obs_venda).toContain(`nº ${orc.numero}`);
+    expect(omie[2].param.det[0].produto).toEqual({ codigo_produto: 3001, quantidade: 10, valor_unitario: 190 });
+    expect(omie[2].param.informacoes_adicionais).toMatchObject({ codigo_conta_corrente: 777, codigo_categoria: '1.01.01' });
+    expect(omie[2].param.observacoes.obs_venda).toContain(`nº ${orc.numero}`);
     const envios = (await chamar('GET', '/api/integracoes/omie/envios', { token: c.donoA, empresa: c.a })).corpo.envios;
     expect(envios.map((e: any) => [e.entidade, e.status, e.codigoExterno]).sort()).toEqual([
       ['cliente', 'ok', '5001'],
-      ['oportunidade', 'ok', '9001'],
       ['pedido', 'ok', '000042'],
     ]);
     // Linha do tempo do cliente registra o pedido.
@@ -303,7 +301,7 @@ describe('integração Omie', () => {
     // O código do produto no Omie fica guardado: um segundo pedido não consulta de novo.
     omie = [];
     await chamar('POST', `/api/integracoes/omie/oportunidades/${oportunidadeId}`, { token: c.donoA, empresa: c.a });
-    expect(omie.map((x) => x.call)).toEqual(['UpsertCliente']); // oportunidade e pedido já foram
+    expect(omie.map((x) => x.call)).toEqual(['UpsertCliente']); // o pedido já foi
   });
 
   it('falha vira erro com mensagem, o Cron tenta de novo e o reenvio manual funciona; B não mexe nos envios de A', async () => {
@@ -314,12 +312,9 @@ describe('integração Omie', () => {
     let envios = (await chamar('GET', '/api/integracoes/omie/envios', { token: c.donoA, empresa: c.a })).corpo.envios;
     const cli = envios.find((e: any) => e.entidade === 'cliente');
     expect(cli).toMatchObject({ status: 'erro', tentativas: 1, erro: 'Omie (UpsertCliente): ERROR: Tag [cidade] inválida' });
-    // Oportunidade e pedido esperam o cliente (sem gastar tentativa).
-    expect(envios.filter((e: any) => e.entidade !== 'cliente').map((e: any) => [e.status, e.tentativas])).toEqual([
-      ['pendente', 0],
-      ['pendente', 0],
-    ]);
-    expect((await chamar('GET', '/api/integracoes/omie', { token: c.donoA, empresa: c.a })).corpo).toMatchObject({ pendentes: 2, erros: 1 });
+    // O pedido espera o cliente (sem gastar tentativa).
+    expect(envios.filter((e: any) => e.entidade !== 'cliente').map((e: any) => [e.entidade, e.status, e.tentativas])).toEqual([['pedido', 'pendente', 0]]);
+    expect((await chamar('GET', '/api/integracoes/omie', { token: c.donoA, empresa: c.a })).corpo).toMatchObject({ pendentes: 1, erros: 1 });
 
     // B não vê nem reenvia os envios de A.
     await ligarOmie(c.donoB, c.b, '5555555555');
@@ -338,7 +333,7 @@ describe('integração Omie', () => {
     const r = await chamar('POST', `/api/integracoes/omie/envios/${cli.id}/tentar`, { token: c.donoA, empresa: c.a });
     expect(r.corpo.envios.every((e: any) => e.status === 'ok')).toBe(true);
     envios = r.corpo.envios;
-    expect(envios).toHaveLength(3);
+    expect(envios).toHaveLength(2);
   });
 
   it('produto sem cadastro no Omie: pedido fica com erro explicando qual código falta', async () => {

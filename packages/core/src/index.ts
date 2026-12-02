@@ -749,7 +749,7 @@ export interface ConfigOmie {
   contaCorrente: number | null;
   /** Categoria de receita do pedido (ex.: "1.01.01"). */
   categoria: string;
-  /** Envia o pedido de venda ao ganhar (senão, só cliente e oportunidade). */
+  /** Envia o pedido de venda ao ganhar (senão, só o cliente). */
   enviarPedido: boolean;
   /** Etapa do pedido no Omie ("10" = proposta/orçamento, "20" = separar estoque...). */
   etapaPedido: string;
