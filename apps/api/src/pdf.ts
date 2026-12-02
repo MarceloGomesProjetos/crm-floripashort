@@ -17,9 +17,9 @@ import { lerLogo } from './logo';
 const A4: [number, number] = [595.28, 841.89];
 const MARGEM = 40;
 const LARGURA_UTIL = A4[0] - MARGEM * 2;
-const CINZA = rgb(0.42, 0.4, 0.37);
-const LINHA = rgb(0.87, 0.85, 0.82);
-const TEXTO = rgb(0.13, 0.12, 0.11);
+const CINZA = rgb(0.38, 0.42, 0.48);
+const LINHA = rgb(0.85, 0.88, 0.92);
+const TEXTO = rgb(0.06, 0.1, 0.18);
 
 // Fonte padrão do PDF (WinAnsi): troca o que ela não desenha (emoji, setas...) por "?".
 const EXTRAS_WINANSI = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
@@ -56,7 +56,7 @@ function quebrar(texto: string, fonte: PDFFont, tamanho: number, largura: number
 
 function corHex(hex: string) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  return m ? rgb(parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255) : rgb(0.08, 0.2, 0.31);
+  return m ? rgb(parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255) : rgb(0.04, 0.165, 0.36);
 }
 
 const dataBr = (d: string) => d.slice(0, 10).split('-').reverse().join('/');

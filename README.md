@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/web/public/logo-v1.png" alt="Logo do Cellos" width="220">
+  <img src="apps/web/public/marca/cellos-logo.png" alt="Logo do Cellos" width="360">
 </div>
 
 # Cellos

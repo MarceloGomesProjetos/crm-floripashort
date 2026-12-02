@@ -1,32 +1,33 @@
 @import "tailwindcss";
 
 /*
- * Identidade visual do Cellos (paleta v1).
- * Use as classes com estes nomes: bg-cellos-azul, text-cellos-terracota, border-cellos-areia...
+ * Identidade visual do Cellos (v2, 02/12/2026): azul-marinho, azul royal e ciano da logo nova.
+ * Os nomes das classes continuam os da v1 (bg-cellos-azul, bg-cellos-botao...), só as cores mudaram:
+ * terracota/ocre/areia agora são os tons de ciano e azul-claro da logo.
  */
 @theme {
-  --color-cellos-azul: #14324e; /* Azul Oceano: texto principal, cabeçalho padrão, foco */
-  --color-cellos-azul-escuro: #0d2236;
-  --color-cellos-areia: #dfc7a7; /* Areia Natural: fundos claros secundários, detalhes */
-  --color-cellos-ocre: #d99355; /* Sol Dourado: destaques suaves */
-  --color-cellos-terracota: #c8612c; /* Terracota Entardecer: acento */
-  /* Terracota um pouco mais fechada nos botões, para o texto branco ficar legível (contraste AA). */
-  --color-cellos-botao: #b4541f;
-  --color-cellos-botao-escuro: #9c4719;
-  --color-cellos-fundo: #f7f5f0; /* Off-white do fundo das telas */
+  --color-cellos-azul: #0a2a5c; /* Azul-marinho do "Cellos": texto principal, cabeçalho padrão, foco */
+  --color-cellos-azul-escuro: #061b3d;
+  --color-cellos-areia: #cfe0f3; /* Azul bem claro: bordas e fundos secundários */
+  --color-cellos-ocre: #12b8e6; /* Ciano: destaques (1º do ranking) */
+  --color-cellos-terracota: #0ea5e9; /* Azul-céu do "Short": acento */
+  /* Azul royal do símbolo nos botões principais (texto branco com contraste AA). */
+  --color-cellos-botao: #0b5fb8;
+  --color-cellos-botao-escuro: #084c94;
+  --color-cellos-fundo: #f4f7fb; /* Off-white levemente azulado do fundo das telas */
 
-  /* Cinzas levemente quentes, que combinam com a areia e o off-white. */
-  --color-neutral-50: oklch(98.5% 0.001 106.423);
-  --color-neutral-100: oklch(97% 0.001 106.424);
-  --color-neutral-200: oklch(92.3% 0.003 48.717);
-  --color-neutral-300: oklch(86.9% 0.005 56.366);
-  --color-neutral-400: oklch(70.9% 0.01 56.259);
-  --color-neutral-500: oklch(55.3% 0.013 58.071);
-  --color-neutral-600: oklch(44.4% 0.011 73.639);
-  --color-neutral-700: oklch(37.4% 0.01 67.558);
-  --color-neutral-800: oklch(26.8% 0.007 34.298);
-  --color-neutral-900: oklch(21.6% 0.006 56.043);
-  --color-neutral-950: oklch(14.7% 0.004 49.25);
+  /* Cinzas levemente frios, que combinam com o azul. */
+  --color-neutral-50: oklch(98.4% 0.003 247.858);
+  --color-neutral-100: oklch(96.8% 0.007 247.896);
+  --color-neutral-200: oklch(92.9% 0.013 255.508);
+  --color-neutral-300: oklch(86.9% 0.022 252.894);
+  --color-neutral-400: oklch(70.4% 0.04 256.788);
+  --color-neutral-500: oklch(55.4% 0.046 257.417);
+  --color-neutral-600: oklch(44.6% 0.043 257.281);
+  --color-neutral-700: oklch(37.2% 0.044 257.287);
+  --color-neutral-800: oklch(27.9% 0.041 260.031);
+  --color-neutral-900: oklch(20.8% 0.042 265.755);
+  --color-neutral-950: oklch(12.9% 0.042 264.695);
 }
 
 /* No PC o mouse mostra que botões e listas são clicáveis. */

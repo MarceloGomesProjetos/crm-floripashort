@@ -120,7 +120,7 @@ export function Raiz() {
   }
 
   const podeTrocar = eu.empresas.length > 1 || eu.superadmin;
-  const cor = tela.tipo === 'empresa' ? tela.empresa.cor : '#14324E';
+  const cor = tela.tipo === 'empresa' ? tela.empresa.cor : '#0A2A5C';
   const titulo = tela.tipo === 'empresa' ? tela.empresa.nome : 'Painel FloripaShort';
   const papel = tela.tipo === 'empresa' ? tela.minha.papel : null;
   const abas: [Aba, string][] = [
