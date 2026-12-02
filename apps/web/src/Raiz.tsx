@@ -10,9 +10,10 @@ import { Equipe } from './telas/Equipe';
 import { EscolherEmpresa } from './telas/EscolherEmpresa';
 import { Funil } from './telas/Funil';
 import { Login } from './telas/Login';
+import { Orcamentos, type AlvoOrcamento } from './telas/Orcamentos';
 import { Aviso, Carregando } from './ui';
 
-type Aba = 'agenda' | 'funil' | 'clientes' | 'equipe' | 'empresa';
+type Aba = 'agenda' | 'funil' | 'orcamentos' | 'clientes' | 'equipe' | 'empresa';
 
 /** Largura do conteúdo: celular (coluna única), tablet (md, 768px+) e PC (lg, 1024px+). */
 const LARGURA = 'max-w-md md:max-w-3xl lg:max-w-6xl';
@@ -24,6 +25,7 @@ export function Raiz() {
   const [tela, setTela] = useState<Tela>({ tipo: 'carregando' });
   const [aba, setAba] = useState<Aba>('agenda');
   const [clienteId, setClienteId] = useState<string | null>(null);
+  const [alvoOrcamento, setAlvoOrcamento] = useState<AlvoOrcamento>(null);
   const [erro, setErro] = useState('');
 
   useEffect(() => sessao.aoExpirar(() => setLogado(false)), []);
@@ -36,6 +38,7 @@ export function Raiz() {
       const empresa = await api<Empresa>('GET', '/api/empresa');
       setAba('agenda');
       setClienteId(null);
+      setAlvoOrcamento(null);
       setTela({ tipo: 'empresa', minha, empresa });
     } catch (e) {
       setErro((e as Error).message);
@@ -72,6 +75,19 @@ export function Raiz() {
               setClienteId(id);
               setAba('clientes');
             },
+            empresaId: tela.empresa.id,
+            empresaNome: tela.empresa.nome,
+            temOrcamentos: tela.empresa.plano !== 'essencial',
+            abrirOrcamento: (id: string) => {
+              setAlvoOrcamento({ id });
+              setAba('orcamentos');
+              window.scrollTo(0, 0);
+            },
+            novoOrcamento: (preset) => {
+              setAlvoOrcamento({ novo: preset });
+              setAba('orcamentos');
+              window.scrollTo(0, 0);
+            },
           }
         : null,
     [tela, eu, equipe],
@@ -104,6 +120,7 @@ export function Raiz() {
   const abas: [Aba, string][] = [
     ['agenda', 'Agenda'],
     ['funil', 'Funil'],
+    ...(tela.tipo === 'empresa' && tela.empresa.plano !== 'essencial' ? [['orcamentos', 'Orçamentos'] as [Aba, string]] : []),
     ['clientes', 'Clientes'],
     ...(papel === 'dono' || papel === 'gestor' ? [['equipe', 'Equipe'] as [Aba, string]] : []),
     ...(papel === 'dono' ? [['empresa', 'Empresa'] as [Aba, string]] : []),
@@ -130,6 +147,7 @@ export function Raiz() {
                   onClick={() => {
                     setAba(id);
                     if (id === 'clientes') setClienteId(null);
+                    if (id === 'orcamentos') setAlvoOrcamento(null);
                   }}
                   aria-current={aba === id ? 'page' : undefined}
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${aba === id ? 'bg-white text-cellos-azul' : 'text-white/80 hover:bg-white/15 hover:text-white'}`}
@@ -156,6 +174,7 @@ export function Raiz() {
         {tela.tipo === 'admin' && <Admin />}
         {sessaoCrm && aba === 'agenda' && <Agenda sessao={sessaoCrm} nome={eu.nome} />}
         {sessaoCrm && aba === 'funil' && <Funil sessao={sessaoCrm} />}
+        {sessaoCrm && aba === 'orcamentos' && <Orcamentos sessao={sessaoCrm} alvo={alvoOrcamento} onAlvo={(a) => { setAlvoOrcamento(a); window.scrollTo(0, 0); }} />}
         {sessaoCrm && aba === 'clientes' && <Clientes sessao={sessaoCrm} clienteId={clienteId} onAbrir={setClienteId} />}
         {tela.tipo === 'empresa' && aba === 'equipe' && <Equipe meuPapel={tela.minha.papel} meuId={eu.id} />}
         {tela.tipo === 'empresa' && aba === 'empresa' && (
@@ -173,12 +192,13 @@ export function Raiz() {
                 onClick={() => {
                   setAba(id);
                   if (id === 'clientes') setClienteId(null);
+                  if (id === 'orcamentos') setAlvoOrcamento(null);
                   window.scrollTo(0, 0);
                 }}
-                className={`flex-1 min-w-0 py-3.5 text-[13px] font-medium truncate ${aba === id ? 'text-cellos-azul' : 'text-neutral-400'}`}
+                className={`flex-1 min-w-0 py-3.5 ${abas.length > 5 ? 'text-[11px] px-0.5' : 'text-[13px]'} font-medium truncate ${aba === id ? 'text-cellos-azul' : 'text-neutral-400'}`}
                 style={aba === id ? { boxShadow: `inset 0 3px 0 ${cor}` } : undefined}
               >
-                {nome}
+                {id === 'orcamentos' && abas.length > 5 ? 'Propostas' : nome}
               </button>
             ))}
           </div>

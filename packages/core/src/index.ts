@@ -409,7 +409,8 @@ export function lerPercentual(texto: string): number | null {
 
 /** "2,5" → 2.5. Até 3 casas (m², metros). Null se não for número positivo. */
 export function lerQuantidade(texto: string): number | null {
-  const t = texto.trim().replace(/\./g, (m, i, s) => (s.includes(',') ? '' : m)).replace(',', '.');
+  const bruto = texto.trim();
+  const t = (bruto.includes(',') ? bruto.replace(/\./g, '') : bruto).replace(',', '.');
   const n = Number(t);
   if (!t || !Number.isFinite(n) || n <= 0 || n > 1_000_000) return null;
   return Math.round(n * 1000) / 1000;

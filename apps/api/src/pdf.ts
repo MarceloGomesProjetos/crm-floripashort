@@ -185,7 +185,7 @@ export async function gerarPdfOrcamento(env: Env, empresaId: string, orcamentoId
   cabecalhoTabela();
   itens.forEach((it, i) => {
     const linhas = quebrar(it.codigo ? `${it.descricao} (cód. ${it.codigo})` : it.descricao, normal, 9, larguraDesc);
-    const altura = linhas.length * 11.5 + 8;
+    const altura = (linhas.length - 1) * 11.5 + 22;
     garantir(altura, cabecalhoTabela);
     escrever(String(i + 1), col.item + 4, y, { tam: 9, cor: CINZA });
     linhas.forEach((l, j) => escrever(l, col.desc, y - j * 11.5, { tam: 9 }));
@@ -193,8 +193,10 @@ export async function gerarPdfOrcamento(env: Env, empresaId: string, orcamentoId
     escrever(it.unidade, col.un - 30, y, { tam: 9, cor: CINZA });
     escrever(formatarMoeda(it.precoUnitarioCentavos), 0, y, { tam: 9, direita: col.preco });
     escrever(formatarMoeda(it.totalCentavos), 0, y, { tam: 9, fonte: negrito, direita: col.total });
+    // Linha separadora entre o pé desta linha e o topo da próxima.
+    const base = y - (linhas.length - 1) * 11.5;
+    page.drawLine({ start: { x: MARGEM, y: base - 6 }, end: { x: A4[0] - MARGEM, y: base - 6 }, thickness: 0.5, color: LINHA });
     y -= altura;
-    page.drawLine({ start: { x: MARGEM, y: y + 6 }, end: { x: A4[0] - MARGEM, y: y + 6 }, thickness: 0.5, color: LINHA });
   });
 
   // Totais
@@ -210,7 +212,8 @@ export async function gerarPdfOrcamento(env: Env, empresaId: string, orcamentoId
     linhaTotal('Subtotal', formatarMoeda(o.subtotal_centavos));
     linhaTotal(`Desconto (${formatarPercentual(o.desconto_bp)})`, `- ${formatarMoeda(o.desconto_centavos)}`);
   }
-  page.drawRectangle({ x: xRotulo - 10, y: y - 7, width: col.total - xRotulo + 10, height: 24, color: rgb(0.96, 0.95, 0.93) });
+  y -= 6;
+  page.drawRectangle({ x: xRotulo - 10, y: y - 8, width: col.total - xRotulo + 10, height: 26, color: rgb(0.96, 0.95, 0.93) });
   linhaTotal('Total', formatarMoeda(o.total_centavos), true);
   y -= 10;
 

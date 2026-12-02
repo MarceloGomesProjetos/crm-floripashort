@@ -6,3 +6,6 @@ WHATSAPP_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
 # Sem WHATSAPP_TOKEN e com DEV=true, o código aparece no terminal.
 DEV=true
+# Webhook da Meta (respostas do dono no pedido de desconto e mensagens dos clientes). Com DEV=true funciona sem eles.
+WHATSAPP_APP_SECRET=
+WHATSAPP_VERIFY_TOKEN=
