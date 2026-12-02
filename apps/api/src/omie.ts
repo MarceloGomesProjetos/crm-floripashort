@@ -1,6 +1,6 @@
 // Conector Omie (plano Integrado). Cada empresa usa as próprias chaves (app_key + app_secret cifrado).
-// Ao ganhar uma oportunidade, entram na fila: cliente (UpsertCliente), oportunidade (IncluirOportunidade)
-// e pedido de venda (IncluirPedido) com os itens do orçamento aceito. A fila é processada na hora e,
+// Ao ganhar uma oportunidade, entram na fila: cliente (UpsertCliente) e pedido de venda (IncluirPedido)
+// com os itens do orçamento aceito. O CRM fica no Cellos: a oportunidade não vai para o CRM do Omie. A fila é processada na hora e,
 // se falhar, de novo pelo Cron a cada 15 minutos, com espera crescente, até 5 tentativas.
 import {
   apenasDigitos,
@@ -124,7 +124,7 @@ function enfileirar(db: D1Database, empresaId: string, entidade: EntidadeEnvio, 
 }
 
 /**
- * Oportunidade ganha → cliente, oportunidade e (se configurado e houver orçamento) pedido de venda na fila.
+ * Oportunidade ganha → cliente e (se configurado e houver orçamento) pedido de venda na fila.
  * Só para empresas do plano Integrado com o Omie ligado. Devolve se enfileirou.
  */
 export async function enfileirarGanho(env: Env, empresaId: string, oportunidadeId: string): Promise<boolean> {
@@ -140,7 +140,7 @@ export async function enfileirarGanho(env: Env, empresaId: string, oportunidadeI
     .bind(empresaId, oportunidadeId)
     .first<{ id: string; titulo: string; cliente_id: string; cliente: string }>();
   if (!o) return false;
-  const ops = [enfileirar(db, empresaId, 'cliente', o.cliente_id, o.cliente), enfileirar(db, empresaId, 'oportunidade', o.id, o.titulo)];
+  const ops = [enfileirar(db, empresaId, 'cliente', o.cliente_id, o.cliente)];
   if (config.enviarPedido) {
     const orc = await orcamentoDoGanho(db, empresaId, o.id);
     if (orc) ops.push(enfileirar(db, empresaId, 'pedido', orc.id, `Orçamento nº ${orc.numero} · ${o.cliente}`));
@@ -206,7 +206,7 @@ const esperaMin = (tentativas: number) => 15 * 2 ** Math.max(0, tentativas - 1);
 
 /**
  * Processa a fila: pendentes (e erros ainda com tentativa) cuja hora chegou. Com empresaId, só dessa empresa.
- * Cliente vem antes da oportunidade, que vem antes do pedido. Devolve quantos deram certo.
+ * Cliente vem antes do pedido. Devolve quantos deram certo.
  */
 export async function processarFilaOmie(env: Env, empresaId?: string, agora = new Date()): Promise<number> {
   const db = env.DB;
@@ -251,7 +251,8 @@ export async function processarFilaOmie(env: Env, empresaId?: string, agora = ne
 /** Executa um envio. Devolve o código no Omie, ou null se depende de outro envio que ainda não foi. */
 async function executarEnvio(env: Env, cred: CredenciaisOmie, v: LinhaEnvio): Promise<string | null> {
   if (v.entidade === 'cliente') return enviarCliente(env, cred, v.empresa_id, v.entidade_id);
-  if (v.entidade === 'oportunidade') return enviarOportunidade(env, cred, v.empresa_id, v.entidade_id);
+  // Envios de oportunidade de versões anteriores: não vão mais ao Omie, só saem da fila.
+  if (v.entidade === 'oportunidade') return '-';
   return enviarPedido(env, cred, v.empresa_id, v.entidade_id);
 }
 
@@ -285,36 +286,6 @@ async function enviarCliente(env: Env, cred: CredenciaisOmie, empresaId: string,
 
 async function vendedorOmie(db: D1Database, empresaId: string, usuarioId: string): Promise<number | null> {
   return db.prepare('SELECT codigo_omie FROM membros WHERE empresa_id = ? AND usuario_id = ?').bind(empresaId, usuarioId).first<number>('codigo_omie');
-}
-
-async function enviarOportunidade(env: Env, cred: CredenciaisOmie, empresaId: string, oportunidadeId: string): Promise<string | null> {
-  const db = env.DB;
-  const o = await db
-    .prepare('SELECT id, titulo, cliente_id, valor_centavos, responsavel_id, fechado_em FROM oportunidades WHERE empresa_id = ? AND id = ?')
-    .bind(empresaId, oportunidadeId)
-    .first<{ id: string; titulo: string; cliente_id: string; valor_centavos: number; responsavel_id: string; fechado_em: string | null }>();
-  if (!o) throw new ErroOmie('Oportunidade não existe mais no Cellos.');
-  const conta = await codigoEnviado(db, empresaId, 'cliente', o.cliente_id);
-  if (!conta) return null;
-  const identificacao: Record<string, unknown> = {
-    cCodIntOp: codigoIntegracao('OP', o.id),
-    cDesOp: o.titulo.slice(0, 100),
-    nCodConta: Number(conta),
-  };
-  const vend = await vendedorOmie(db, empresaId, o.responsavel_id);
-  if (vend) identificacao.nCodVendedor = vend;
-  try {
-    const r = await chamarOmie(cred, env, 'crm/oportunidades/', 'IncluirOportunidade', {
-      identificacao,
-      ticket: { nTicket: o.valor_centavos / 100 },
-      observacoes: { mObs: `Ganha no Cellos em ${(o.fechado_em ?? agoraIso()).slice(0, 10).split('-').reverse().join('/')}.` },
-    });
-    return String(r.nCodOp ?? identificacao.cCodIntOp);
-  } catch (e) {
-    // Reenvio de uma que já entrou: o Omie recusa o código de integração repetido. Vale como enviada.
-    if (e instanceof ErroOmie && /j[áa] (est[áa] )?cadastrad|j[áa] existe/i.test(e.message)) return String(identificacao.cCodIntOp);
-    throw e;
-  }
 }
 
 /** Código do produto no Omie pelo código do catálogo (guardado depois da primeira consulta). */

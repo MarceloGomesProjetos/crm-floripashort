@@ -11,11 +11,11 @@ Legenda: **Quem** = quem resolve. **Bloqueia** = sem isso o piloto não roda (si
 | O1 | Ativar o aplicativo **"APIs Omie"** na conta Omie da YARDCOM (se o plano deles cobrar à parte, confirmar o custo). | YARDCOM | sim, para o Omie | Omie → Configurações → Aplicativos |
 | O2 | Gerar **App Key** e **App Secret** e colar no Cellos. | YARDCOM (dono) | sim, para o Omie | Omie → Desenvolvedor; Cellos → Empresa → Omie |
 | O3 | Escolher a **conta corrente** e a **categoria** do pedido (o Cellos lista as do Omie depois de "Testar conexão"). | YARDCOM (dono) | sim, para o pedido | Cellos → Empresa → Omie |
-| O4 | Confirmar a **etapa** em que o pedido entra (padrão "10", primeira etapa de faturamento) ou desligar o envio do pedido e mandar só cliente e oportunidade. | YARDCOM | não | Cellos → Empresa → Omie |
+| O4 | Confirmar a **etapa** em que o pedido entra (padrão "10", primeira etapa de faturamento) ou desligar o envio do pedido e mandar só o cliente. | YARDCOM | não | Cellos → Empresa → Omie |
 | O5 | Cadastrar o **código Omie de cada vendedor** (o app antigo já tinha, a importação da equipe traz). | FloripaShort na implantação | não (sem ele o pedido vai sem vendedor) | Cellos → Equipe |
 | O6 | Conferir que os **produtos existem no Omie com o mesmo código** do catálogo (código antes do "#"). Produto que não existir faz o pedido dar erro com o código na mensagem. | YARDCOM | sim, para o pedido | Omie → Produtos |
-| O7 | **Validar as chamadas com a conta real**: cadastro do cliente (UpsertCliente), oportunidade (IncluirOportunidade) e pedido (IncluirPedido, campos de vendedor, etapa, conta corrente e categoria). O conector foi escrito pela documentação pública e testado contra um simulador; ajustes de nome de campo podem ser necessários no primeiro envio real. | FloripaShort (desenvolvimento) com a chave da YARDCOM | sim, para o Omie | Cellos → Empresa → Omie → Últimos envios |
-| O8 | Decidir se o CRM do Omie é usado. Se a YARDCOM não usa o módulo CRM do Omie, a oportunidade pode dar erro "sem permissão"; aí só o pedido interessa. | YARDCOM | não | — |
+| O7 | **Validar as chamadas com a conta real**: cadastro do cliente (UpsertCliente) e pedido (IncluirPedido, campos de vendedor, etapa, conta corrente e categoria). O conector foi escrito pela documentação pública e testado contra um simulador; ajustes de nome de campo podem ser necessários no primeiro envio real. | FloripaShort (desenvolvimento) com a chave da YARDCOM | sim, para o Omie | Cellos → Empresa → Omie → Últimos envios |
+| O8 | ~~Usar o CRM do Omie?~~ **Decidido em 02/12/2026:** a YARDCOM não usa o CRM do Omie; o CRM fica no Cellos e o Omie recebe só cliente e pedido. | — | — | — |
 
 ## 2. Catálogo e regras da YARDCOM
 

@@ -342,7 +342,7 @@ function OmieCartao() {
       });
       setAtual(o);
       setForm((f) => ({ ...f, appKey: '', appSecret: '' }));
-      setMsg({ tipo: 'ok', texto: 'Omie ligado. Toda oportunidade ganha vai para o Omie: cliente, oportunidade e pedido de venda.' });
+      setMsg({ tipo: 'ok', texto: 'Omie ligado. Toda oportunidade ganha vai para o Omie: cliente e pedido de venda.' });
     });
   const desligar = () =>
     rodar(async () => {
@@ -358,7 +358,7 @@ function OmieCartao() {
   return (
     <Cartao titulo="Omie" acao={<span className={`text-xs font-medium ${atual.ativo ? 'text-emerald-700' : 'text-neutral-400'}`}>{atual.ativo ? 'Ligado' : 'Desligado'}</span>}>
       <p className="text-xs text-neutral-500">
-        Quando uma oportunidade é ganha (no funil ou pelo orçamento aceito), o Cellos cria ou atualiza o cliente, inclui a oportunidade e o pedido de venda com os itens do orçamento no Omie. Os produtos são achados pelo código: use no catálogo o mesmo código do Omie. As chaves ficam em Omie → Configurações → Aplicativos (o addon "APIs Omie" precisa estar ativo).
+        Quando uma oportunidade é ganha (no funil ou pelo orçamento aceito), o Cellos cria ou atualiza o cliente e inclui o pedido de venda com os itens do orçamento no Omie (o funil fica só no Cellos). Os produtos são achados pelo código: use no catálogo o mesmo código do Omie. As chaves ficam em Omie → Configurações → Aplicativos (o addon "APIs Omie" precisa estar ativo).
       </p>
       <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
         <Campo rotulo="App Key" dica={atual.configurada ? `Atual: ${atual.chave}. Deixe em branco para manter.` : undefined}>

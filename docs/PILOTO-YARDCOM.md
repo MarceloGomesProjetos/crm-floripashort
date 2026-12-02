@@ -18,8 +18,8 @@ Objetivo: a equipe da YARDCOM usar o Cellos no dia a dia por 2 a 4 semanas no lu
 ## Primeiro envio ao Omie (com alguém da YARDCOM do lado)
 
 1. Fazer um orçamento real pequeno com um produto por m² (confira os clipes e parafusos calculados).
-2. Marcar "Cliente aceitou". A oportunidade vira ganha e o Cellos manda cliente, oportunidade e pedido.
-3. Em Empresa → Omie → **Últimos envios**: os três devem ficar "ok". Se algum der erro, a mensagem do Omie aparece ali; corrigir (produto sem código, conta corrente etc.) e tocar **tentar de novo**. Erros que dependem do formato da chamada precisam de ajuste no código (pendência O7).
+2. Marcar "Cliente aceitou". A oportunidade vira ganha e o Cellos manda cliente e pedido ao Omie.
+3. Em Empresa → Omie → **Últimos envios**: os dois devem ficar "ok". Se algum der erro, a mensagem do Omie aparece ali; corrigir (produto sem código, conta corrente etc.) e tocar **tentar de novo**. Erros que dependem do formato da chamada precisam de ajuste no código (pendência O7).
 4. Conferir o pedido no Omie e **excluir se era só teste**.
 
 ## Treinamento (1 hora com a equipe)
