@@ -45,3 +45,38 @@ export function iguais(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
+
+// --- Cifra de segredos guardados no banco (token do WhatsApp de cada empresa) ---------------------
+// AES-GCM com chave derivada do AUTH_SECRET: quem lê o banco sem o segredo do Worker não lê o token.
+
+async function chaveCifra(segredo: string) {
+  const bruto = await crypto.subtle.digest('SHA-256', enc.encode(`cellos-cifra:${segredo}`));
+  return crypto.subtle.importKey('raw', bruto, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+export async function cifrar(segredo: string, texto: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveCifra(segredo), enc.encode(texto));
+  return `${base64url(iv)}.${base64url(ct)}`;
+}
+
+export async function decifrar(segredo: string, cifrado: string): Promise<string | null> {
+  try {
+    const [iv, ct] = cifrado.split('.');
+    const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deBase64url(iv) }, await chaveCifra(segredo), deBase64url(ct));
+    return new TextDecoder().decode(claro);
+  } catch {
+    return null;
+  }
+}
+
+/** HMAC-SHA256 em hexadecimal (assinatura dos webhooks da Meta). */
+export async function hmacHex(segredo: string, dado: ArrayBuffer): Promise<string> {
+  const sig = await crypto.subtle.sign('HMAC', await chave(segredo), dado);
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Texto aleatório para links públicos (32 bytes). */
+export function tokenAleatorio(): string {
+  return base64url(crypto.getRandomValues(new Uint8Array(32)));
+}

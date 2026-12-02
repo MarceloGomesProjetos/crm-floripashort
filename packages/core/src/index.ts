@@ -372,3 +372,203 @@ export function lerPlanilha(texto: string): string[][] {
   if (linha.some((c) => c)) linhas.push(linha);
   return linhas;
 }
+
+// ---------------------------------------------------------------------------
+// Fase C: catálogo, orçamentos, aprovação de desconto e WhatsApp.
+// ---------------------------------------------------------------------------
+
+/** Percentual guardado em centésimos de ponto (bp): 500 = 5%, 750 = 7,5%. */
+export type PontosBase = number;
+
+/** Desconto máximo sem aprovação, por papel (dono não tem limite). Padrão de empresa nova. */
+export const LIMITES_DESCONTO_PADRAO = { vendedor: 500, gestor: 1000 } as const;
+
+export interface LimitesDesconto {
+  vendedor: PontosBase;
+  gestor: PontosBase;
+}
+
+/** Limite de desconto sem aprovação de cada papel. Dono: sem limite (10000 = 100%). */
+export function limiteDoPapel(papel: Papel, limites: LimitesDesconto): PontosBase {
+  return papel === 'dono' ? 10000 : limites[papel];
+}
+
+/** 750 → "7,5%". */
+export function formatarPercentual(bp: number): string {
+  return `${(bp / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+/** "7,5", "7.5%", "10" → 750, 1000. Null se não entender ou passar de 100%. */
+export function lerPercentual(texto: string): number | null {
+  const t = texto.replace(/[%\s]/g, '').replace(',', '.');
+  if (!t) return 0;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round(n * 100);
+}
+
+/** "2,5" → 2.5. Até 3 casas (m², metros). Null se não for número positivo. */
+export function lerQuantidade(texto: string): number | null {
+  const t = texto.trim().replace(/\./g, (m, i, s) => (s.includes(',') ? '' : m)).replace(',', '.');
+  const n = Number(t);
+  if (!t || !Number.isFinite(n) || n <= 0 || n > 1_000_000) return null;
+  return Math.round(n * 1000) / 1000;
+}
+
+export function formatarQuantidade(q: number): string {
+  return q.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+export interface Produto {
+  id: string;
+  codigo: string;
+  nome: string;
+  unidade: string;
+  precoCentavos: number;
+  categoria: string;
+  descricao: string;
+  ativo: boolean;
+  atualizadoEm: string;
+}
+
+export const STATUS_ORCAMENTO = ['rascunho', 'aguardando', 'enviado', 'aceito', 'recusado'] as const;
+export type StatusOrcamento = (typeof STATUS_ORCAMENTO)[number];
+
+export const NOME_STATUS_ORCAMENTO: Record<StatusOrcamento, string> = {
+  rascunho: 'Pronto para enviar',
+  aguardando: 'Aguardando aprovação',
+  enviado: 'Enviado',
+  aceito: 'Aceito',
+  recusado: 'Recusado pelo cliente',
+};
+
+/** Item como chega do app (antes de calcular). */
+export interface ItemEntrada {
+  produtoId: string | null;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  precoUnitarioCentavos: number;
+  /** Preço do catálogo no momento (para medir o desconto real). Item avulso: igual ao preço unitário. */
+  precoTabelaCentavos: number;
+}
+
+export interface ItemOrcamento extends ItemEntrada {
+  id: string;
+  totalCentavos: number;
+}
+
+export interface Totais {
+  /** Soma dos itens com o preço praticado. */
+  subtotalCentavos: number;
+  descontoCentavos: number;
+  totalCentavos: number;
+  /** Soma dos itens a preço de tabela. */
+  tabelaCentavos: number;
+  /** Desconto real sobre a tabela (preço mexido + desconto geral). É ele que decide se precisa de aprovação. */
+  descontoEfetivoBp: number;
+}
+
+export const totalItem = (quantidade: number, precoCentavos: number) => Math.round(quantidade * precoCentavos);
+
+export function calcularTotais(itens: Pick<ItemEntrada, 'quantidade' | 'precoUnitarioCentavos' | 'precoTabelaCentavos'>[], descontoBp: number): Totais {
+  const subtotal = itens.reduce((s, i) => s + totalItem(i.quantidade, i.precoUnitarioCentavos), 0);
+  const tabela = itens.reduce((s, i) => s + totalItem(i.quantidade, i.precoTabelaCentavos), 0);
+  const desconto = Math.round((subtotal * descontoBp) / 10000);
+  const total = subtotal - desconto;
+  const efetivo = tabela > 0 ? Math.max(0, Math.round(((tabela - total) * 10000) / tabela)) : 0;
+  return { subtotalCentavos: subtotal, descontoCentavos: desconto, totalCentavos: total, tabelaCentavos: tabela, descontoEfetivoBp: efetivo };
+}
+
+export type StatusAprovacao = 'pendente' | 'aprovada' | 'recusada' | 'cancelada';
+
+export interface AprovacaoDesconto {
+  id: string;
+  orcamentoId: string;
+  orcamentoNumero: number;
+  clienteNome: string;
+  solicitanteNome: string;
+  descontoBp: number;
+  totalCentavos: number;
+  status: StatusAprovacao;
+  decididoPorNome: string | null;
+  decididoEm: string | null;
+  criadoEm: string;
+}
+
+export interface OrcamentoResumo {
+  id: string;
+  numero: number;
+  clienteId: string;
+  clienteNome: string;
+  oportunidadeId: string | null;
+  oportunidadeTitulo: string | null;
+  responsavelId: string;
+  responsavelNome: string;
+  status: StatusOrcamento;
+  totalCentavos: number;
+  descontoEfetivoBp: number;
+  validade: string;
+  enviadoEm: string | null;
+  atualizadoEm: string;
+  criadoEm: string;
+}
+
+export interface Orcamento extends OrcamentoResumo, Totais {
+  descontoBp: number;
+  /** Maior desconto efetivo já aprovado para este orçamento (0 se nenhum). */
+  descontoAprovadoBp: number;
+  observacoes: string;
+  itens: ItemOrcamento[];
+  aprovacao: AprovacaoDesconto | null;
+  /** Endereço público do PDF (para mandar ao cliente). */
+  linkPdf: string;
+}
+
+/** Configuração de WhatsApp da empresa como o app vê (o token nunca volta). */
+export interface WhatsappEmpresa {
+  configurado: boolean;
+  phoneNumberId: string;
+  template: string;
+}
+
+/** Colunas reconhecidas na importação do catálogo. */
+export const COLUNAS_PRODUTO: Record<string, keyof Pick<Produto, 'codigo' | 'nome' | 'unidade' | 'precoCentavos' | 'categoria' | 'descricao'>> = {
+  codigo: 'codigo',
+  cod: 'codigo',
+  sku: 'codigo',
+  referencia: 'codigo',
+  ref: 'codigo',
+  nome: 'nome',
+  produto: 'nome',
+  item: 'nome',
+  descricao: 'nome',
+  unidade: 'unidade',
+  un: 'unidade',
+  und: 'unidade',
+  medida: 'unidade',
+  preco: 'precoCentavos',
+  'preco unitario': 'precoCentavos',
+  'preco de venda': 'precoCentavos',
+  valor: 'precoCentavos',
+  'valor unitario': 'precoCentavos',
+  categoria: 'categoria',
+  grupo: 'categoria',
+  linha: 'categoria',
+  detalhes: 'descricao',
+  observacao: 'descricao',
+  observacoes: 'descricao',
+};
+
+export interface ResultadoImportacaoProdutos {
+  criados: number;
+  atualizados: number;
+  erros: { linha: number; motivo: string }[];
+}
+
+/** Texto da mensagem de WhatsApp com a proposta (usado no envio pelo celular do vendedor). */
+export function textoPropostaWhatsapp(p: { contato: string; empresa: string; numero: number; total: number; link: string }): string {
+  const primeiro = p.contato.trim().split(/\s+/)[0] || '';
+  return `Olá${primeiro ? `, ${primeiro}` : ''}! Segue a proposta nº ${p.numero} da ${p.empresa}, no valor de ${formatarMoeda(p.total)}.\n\n${p.link}\n\nQualquer dúvida, estou à disposição.`;
+}

@@ -50,3 +50,40 @@ describe('Fase B: utilitários', () => {
     expect(dataValida('2026-02-30')).toBe(false);
   });
 });
+
+import { calcularTotais, formatarPercentual, lerPercentual, lerQuantidade, limiteDoPapel, textoPropostaWhatsapp } from './index';
+
+describe('orçamentos', () => {
+  it('totais e desconto efetivo sobre a tabela', () => {
+    const t = calcularTotais(
+      [
+        { quantidade: 2.5, precoUnitarioCentavos: 10000, precoTabelaCentavos: 10000 },
+        { quantidade: 1, precoUnitarioCentavos: 9000, precoTabelaCentavos: 10000 },
+      ],
+      500,
+    );
+    expect(t.subtotalCentavos).toBe(34000);
+    expect(t.descontoCentavos).toBe(1700);
+    expect(t.totalCentavos).toBe(32300);
+    expect(t.tabelaCentavos).toBe(35000);
+    expect(t.descontoEfetivoBp).toBe(771); // 7,71%: preço baixado + 5% geral
+    expect(calcularTotais([], 1000).totalCentavos).toBe(0);
+  });
+  it('percentual, quantidade e limites', () => {
+    expect(lerPercentual('7,5')).toBe(750);
+    expect(lerPercentual('10%')).toBe(1000);
+    expect(lerPercentual('120')).toBeNull();
+    expect(formatarPercentual(750)).toBe('7,5%');
+    expect(lerQuantidade('2,5')).toBe(2.5);
+    expect(lerQuantidade('1.234,5')).toBe(1234.5);
+    expect(lerQuantidade('0')).toBeNull();
+    expect(limiteDoPapel('dono', { vendedor: 500, gestor: 1000 })).toBe(10000);
+    expect(limiteDoPapel('vendedor', { vendedor: 500, gestor: 1000 })).toBe(500);
+  });
+  it('texto da proposta no WhatsApp', () => {
+    const t = textoPropostaWhatsapp({ contato: 'Carlos Pereira', empresa: 'Madeiras Alfa', numero: 12, total: 123456, link: 'https://x/p/abc' });
+    expect(t).toContain('Olá, Carlos!');
+    expect(t).toContain('nº 12');
+    expect(t).toContain('https://x/p/abc');
+  });
+});
