@@ -32,6 +32,6 @@
     "WHATSAPP_TEMPLATE_LANG": "pt_BR",
     "WHATSAPP_TEMPLATE_BOTAO": "true",
     "WHATSAPP_API_VERSION": "v25.0",
-    "CORS_ORIGINS": "https://crm-web.*.workers.dev,https://*-crm-web.*.workers.dev,http://localhost:5173"
+    "CORS_ORIGINS": "https://cellos.floripashort.com.br,https://crm-web.*.workers.dev,https://*-crm-web.*.workers.dev,http://localhost:5173"
   }
 }

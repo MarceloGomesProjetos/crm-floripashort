@@ -1,11 +1,18 @@
 /**
  * URL da API (Worker crm-api). VITE_API_URL sobrescreve. Sem ela, em produção o app deduz a API pelo próprio endereço:
- * crm-web.<conta>.workers.dev (ou <versão>-crm-web.<conta>.workers.dev) → crm-api.<conta>.workers.dev.
+ * - crm-web.<conta>.workers.dev (ou <versão>-crm-web.<conta>.workers.dev) → crm-api.<conta>.workers.dev;
+ * - domínio próprio: <nome>.<domínio> → <nome>-api.<domínio> (cellos.floripashort.com.br → cellos-api.floripashort.com.br).
  */
+export function urlDaApi(host: string, origem: string): string {
+  const m = /^(?:[a-z0-9-]+-)?crm-web\.([a-z0-9-]+\.workers\.dev)$/i.exec(host);
+  if (m) return `https://crm-api.${m[1]}`;
+  const d = /^([a-z0-9-]+)\.([a-z0-9-]+\.[a-z0-9.-]+)$/i.exec(host);
+  if (d && !/workers\.dev$|pages\.dev$/i.test(host) && !/^\d+\./.test(host)) return `https://${d[1]}-api.${d[2]}`;
+  return origem;
+}
 function urlPadrao(): string {
   if (!import.meta.env.PROD) return 'http://localhost:8787';
-  const m = /^(?:[a-z0-9-]+-)?crm-web\.([a-z0-9-]+\.workers\.dev)$/i.exec(location.hostname);
-  return m ? `https://crm-api.${m[1]}` : `${location.origin}`;
+  return urlDaApi(location.hostname, location.origin);
 }
 export const BASE_URL = (import.meta.env.VITE_API_URL || urlPadrao()).replace(/\/$/, '');
 
