@@ -122,7 +122,12 @@ Tudo pelo painel da Cloudflare, sem instalar nada no computador. São dois Worke
    - Advanced settings → Root directory: `apps/web`
 4. **Testar:** no celular, abra `https://crm-web.<sua-conta>.workers.dev`, entre com o celular que está em `SUPERADMINS`, crie a primeira empresa no Painel FloripaShort e depois entre com o celular d[...]
 
-O app descobre sozinho o endereço da API (`crm-web.<conta>.workers.dev` → `crm-api.<conta>.workers.dev`). Se um dia usar domínio próprio, defina a variável de build `VITE_API_URL` no `crm-web` e[...]
+O app descobre sozinho o endereço da API: `crm-web.<conta>.workers.dev` → `crm-api.<conta>.workers.dev`, e num domínio próprio `<nome>.<domínio>` → `<nome>-api.<domínio>`.
+
+**Domínio próprio (cellos.floripashort.com.br).** O domínio `floripashort.com.br` precisa estar na mesma conta da Cloudflare (DNS na Cloudflare).
+- `crm-web` → Settings → Domains & Routes → Add → Custom domain: `cellos.floripashort.com.br`.
+- `crm-api` → Settings → Domains & Routes → Add → Custom domain: `cellos-api.floripashort.com.br`.
+- A Cloudflare cria o DNS e o certificado sozinha (alguns minutos). `cellos.floripashort.com.br` já está em `CORS_ORIGINS` no `apps/api/wrangler.jsonc`; outro domínio precisa entrar ali. O link da proposta enviado ao cliente passa a usar `cellos-api.floripashort.com.br/p/...`.
 
 Os horários do Cron já vêm no `apps/api/wrangler.jsonc` e são ativados sozinhos no deploy (aparecem em `crm-api` → Settings → Trigger Events). Novas tabelas entram pelas migrações, que rodam[...]
 
