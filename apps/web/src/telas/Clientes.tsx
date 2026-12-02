@@ -8,6 +8,7 @@ import {
   type EtapaFunil,
   type EventoLinhaTempo,
   type Oportunidade,
+  type OrcamentoResumo,
   type Tarefa,
 } from '@crm/core';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { api } from '../api';
 import { useAtrasado, veTudo, type Sessao } from '../componentes/dados';
 import { FormCliente } from '../componentes/FormCliente';
 import { FormOportunidade } from '../componentes/FormOportunidade';
+import { SeloStatus } from '../componentes/VerOrcamento';
 import { FormTarefa } from '../componentes/FormTarefa';
 import { Importar } from '../componentes/Importar';
 import { JanelaOportunidade } from '../componentes/JanelaOportunidade';
@@ -117,6 +119,12 @@ const ICONE_EVENTO: Record<string, string> = {
   'oportunidade.perdida': '✕',
   'oportunidade.parada': '!',
   'tarefa.concluida': '✓',
+  'orcamento.enviado': '➚',
+  'orcamento.aceito': '★',
+  'orcamento.desconto_pedido': '%',
+  'orcamento.desconto_aprovado': '%',
+  'orcamento.desconto_recusado': '%',
+  'whatsapp.recebida': '✉',
 };
 
 function FichaCliente({ sessao, id, onVoltar, onMudou }: { sessao: Sessao; id: string; onVoltar: () => void; onMudou: () => void }) {
@@ -274,6 +282,8 @@ function FichaCliente({ sessao, id, onVoltar, onMudou }: { sessao: Sessao; id: s
             )}
           </Cartao>
 
+          {sessao.temOrcamentos && <OrcamentosDoCliente sessao={sessao} cliente={{ id, nome: cliente.nome }} />}
+
           <Cartao titulo="Tarefas abertas" acao={<button type="button" className={botaoSecundarioClass} onClick={() => setJanela('tarefa')}>+ Tarefa</button>}>
             {resumo.tarefas.length === 0 ? (
               <Vazio>Nenhuma tarefa aberta.</Vazio>
@@ -408,5 +418,37 @@ function FormContato({ clienteId, contato, onFechar, onSalvo }: { clienteId: str
         </div>
       </form>
     </Janela>
+  );
+}
+
+/** Orçamentos do cliente na ficha (planos com orçamentos). */
+function OrcamentosDoCliente({ sessao, cliente }: { sessao: Sessao; cliente: { id: string; nome: string } }) {
+  const [lista, setLista] = useState<OrcamentoResumo[] | null>(null);
+  useEffect(() => {
+    api<{ orcamentos: OrcamentoResumo[] }>('GET', `/api/orcamentos?clienteId=${cliente.id}`)
+      .then((r) => setLista(r.orcamentos))
+      .catch(() => setLista([]));
+  }, [cliente.id]);
+  return (
+    <Cartao titulo="Orçamentos" acao={<button type="button" className={botaoSecundarioClass} onClick={() => sessao.novoOrcamento({ cliente })}>+ Orçamento</button>}>
+      {!lista ? null : lista.length === 0 ? (
+        <Vazio>Nenhum orçamento.</Vazio>
+      ) : (
+        <ul className="divide-y divide-neutral-100 -my-2">
+          {lista.map((o) => (
+            <li key={o.id}>
+              <button type="button" className="w-full text-left py-2 flex items-center gap-2" onClick={() => sessao.abrirOrcamento(o.id)}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">Nº {o.numero}</span>
+                  <span className="block text-xs text-neutral-500">{dataCurta(o.atualizadoEm.slice(0, 10))}</span>
+                </span>
+                <span className="text-xs font-semibold shrink-0">{formatarMoeda(o.totalCentavos)}</span>
+                <SeloStatus status={o.status} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
   );
 }

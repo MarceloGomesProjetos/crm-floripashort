@@ -137,9 +137,16 @@ export function JanelaOportunidade({ sessao, oportunidade: o, etapas, diasAlerta
         </button>
       </div>
       {o.status === 'aberta' && (
-        <button type="button" className={`${botaoSecundarioClass} w-full h-10`} onClick={() => setAgendando(true)}>
-          Agendar próximo passo
-        </button>
+        <div className={`grid gap-2 ${sessao.temOrcamentos ? 'grid-cols-2' : ''}`}>
+          <button type="button" className={`${botaoSecundarioClass} w-full h-10`} onClick={() => setAgendando(true)}>
+            Agendar próximo passo
+          </button>
+          {sessao.temOrcamentos && (
+            <button type="button" className={`${botaoSecundarioClass} w-full h-10`} onClick={() => sessao.novoOrcamento({ cliente: { id: o.clienteId, nome: o.clienteNome }, oportunidadeId: o.id })}>
+              Fazer orçamento
+            </button>
+          )}
+        </div>
       )}
 
       {erro && <Aviso>{erro}</Aviso>}

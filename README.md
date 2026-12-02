@@ -9,7 +9,7 @@ CRM multiempresa da FloripaShort, vendido por mensalidade. Um app (PWA) e uma AP
 ```
 apps/web       App PWA (React + Vite + Tailwind)  → Worker "crm-web"
 apps/api       API (Hono + D1 + KV)               → Worker "crm-api"
-packages/core  Tipos e regras usados pelos dois (papéis, planos, telefone)
+packages/core  Tipos e regras usados pelos dois (papéis, planos, telefone, cálculo do orçamento)
 ```
 
 ## Fase A (fundação)
@@ -44,6 +44,34 @@ Os lembretes saem pelo mesmo número dos códigos de login. Crie na Meta (WhatsA
 
 Enquanto os modelos não forem aprovados, o resto funciona normalmente: o envio falha em silêncio (aparece só no log do `crm-api`). Com `DEV=true` e sem WhatsApp, as mensagens aparecem no log em vez[...]
 
+## Fase C (orçamentos e WhatsApp)
+
+Disponível nos planos **Profissional** e **Integrado** (no Essencial a aba Orçamentos não aparece).
+
+- **Catálogo** por empresa (aba Orçamentos → Catálogo): busca por nome, código ou categoria; dono e gestor cadastram, editam, desativam e **importam a planilha de preços** (CSV ou colado do Excel, colunas Código, Produto, Unidade, Preço, Categoria). Produto com código que já existe tem preço e nome atualizados.
+- **Orçamentos**: cliente, oportunidade (opcional), itens do catálogo ou avulsos, quantidade com casas decimais (m², metros), desconto geral e validade. Número sequencial por empresa. Também dá para começar um orçamento pela ficha do cliente ou pela oportunidade no funil (**Fazer orçamento**).
+- **Sem internet**: o catálogo fica guardado no aparelho e o orçamento em montagem também (rascunho salvo a cada alteração); é só salvar quando a conexão voltar.
+- **PDF da proposta** gerado na hora pelo `crm-api`, com logo, cor e textos fixos da empresa (validade, prazo, pagamento, garantia), cliente, itens, desconto e responsável. O cliente recebe um link público e impossível de adivinhar (`/p/<código>`).
+- **Envio pelo WhatsApp**: escolhe o telefone do cliente ou de um contato. Sem WhatsApp próprio da empresa, abre o WhatsApp do vendedor com a mensagem e o link prontos. Com o WhatsApp da empresa ligado (aba Empresa), sai direto pelo número dela. Nos dois casos fica na linha do tempo, o valor vai para a oportunidade e, se o orçamento não tinha oportunidade, uma é criada na etapa "Proposta enviada". **Cliente aceitou** marca a oportunidade como ganha.
+- **Aprovação de desconto**: conta o desconto real sobre a tabela (preço baixado no item + desconto geral). Limites sem aprovação configuráveis pelo dono (padrão: vendedor 5%, gestor 10%; dono sem limite). Acima do limite, o orçamento fica "Aguardando aprovação" e não pode ser enviado; os donos recebem no WhatsApp uma mensagem com botões **Aprovar** e **Recusar**, e também podem decidir pelo app (aba Aprovações). O gestor aprova pelo app até o limite dele. Quem pediu é avisado no WhatsApp.
+- **Mensagens dos clientes**: com o WhatsApp da empresa ligado, o que o cliente escreve para o número da empresa entra na linha do tempo dele (pelo telefone do cliente ou de um contato).
+- **Logo por arquivo** (aba Empresa): PNG ou JPG, reduzido no próprio aparelho e guardado no KV.
+
+### WhatsApp na Fase C: o que criar na Meta
+
+No número da FloripaShort (o mesmo dos códigos de login), dois modelos de categoria **Utilidade**, idioma **Português (BR)**:
+
+| Nome | Texto sugerido | Botões |
+| --- | --- | --- |
+| `aprovacao_desconto` | `Cellos: {{1}} pediu {{2}} de desconto no orçamento nº {{3}} para {{4}}, total {{5}}.` | Resposta rápida: `Aprovar` e `Recusar` (nessa ordem) |
+| `resultado_desconto` | `Cellos: o desconto do orçamento nº {{1}} ({{2}}) foi {{3}}.` | nenhum |
+
+No número de **cada empresa cliente** que quiser enviar pelo próprio número, um modelo de **Utilidade** chamado `proposta_cellos` (o nome pode mudar na aba Empresa): `Olá, {{1}}! Segue a proposta nº {{2}}, no valor de {{3}}: {{4}}`. O dono cola na aba Empresa a identificação do número (Phone number ID) e o token permanente; o token fica guardado cifrado.
+
+**Webhook** (para os botões Aprovar/Recusar e as mensagens dos clientes): no app da Meta → WhatsApp → Configuração, URL de retorno `https://crm-api.<sua-conta>.workers.dev/api/whatsapp/webhook`, token de verificação igual à variável `WHATSAPP_VERIFY_TOKEN`, e assine o campo **messages**. As empresas clientes que ligarem o próprio número precisam estar no mesmo app da Meta (ou apontar o webhook do app delas para o mesmo endereço).
+
+Enquanto os modelos e o webhook não estiverem prontos, o resto funciona: o pedido de desconto aparece na aba Aprovações e a proposta sai pelo WhatsApp do vendedor.
+
 ## Rodar no seu computador
 
 ```bash
@@ -73,6 +101,7 @@ Tudo pelo painel da Cloudflare, sem instalar nada no computador. São dois Worke
    - `AUTH_SECRET` (tipo Secret): um texto longo e aleatório, por exemplo 40 letras e números.
    - `SUPERADMINS` (tipo Text): seu celular com 55 e DDD, só números, por exemplo `5548999990000`. Mais de um: separe por vírgula.
    - WhatsApp: `WHATSAPP_TOKEN` (Secret) e `WHATSAPP_PHONE_NUMBER_ID` (Text), da WhatsApp Cloud API na Meta, com um template de categoria **Autenticação** chamado `codigo_acesso`, idioma `pt_BR`, co[...]
+   - Fase C (webhook da Meta): `WHATSAPP_APP_SECRET` (Secret, a "Chave secreta do app" em Configurações do app → Básico) e `WHATSAPP_VERIFY_TOKEN` (Secret, um texto qualquer que você também cola na Meta ao cadastrar o webhook).
    - **Para testar antes de ter o WhatsApp:** em vez das duas acima, crie `DEV` (Text) = `true`. O código de login aparece em `crm-api` → Observability → Logs (só quem acessa a sua conta Cloudfl[...]
 
    As variáveis criadas no painel não somem nos próximos deploys (`keep_vars` no `wrangler.jsonc`).
@@ -94,6 +123,6 @@ Backup: o D1 guarda 30 dias de histórico (Time Travel); `npx wrangler d1 time-t
 - Toda tabela de dados de cliente tem `empresa_id`.
 - Rota de dados de empresa sempre usa `exigeEmpresa(...)` e pega o id de `c.get('ctx').empresaId`, nunca do corpo ou da URL.
 - Toda função de leitura em `apps/api/src/dados.ts` e `apps/api/src/crm.ts` recebe o `empresaId`. Ao receber o id de outro registro (cliente, etapa, responsável, oportunidade), confira que ele é d[...]
-- Cada rota nova ganha um teste de "empresa A não acessa B" em `apps/api/test/` (`api.test.ts` para a Fase A, `crm.test.ts` para a Fase B).
+- Cada rota nova ganha um teste de "empresa A não acessa B" em `apps/api/test/` (`api.test.ts` para a Fase A, `crm.test.ts` para a Fase B, `orcamentos.test.ts` para a Fase C).
 - Telas novas funcionam nos três tamanhos: celular primeiro, depois `md:` (tablet) e `lg:` (PC) do Tailwind. A largura do conteúdo fica em `LARGURA`, em `apps/web/src/Raiz.tsx`.
 - O nome do produto é **Cellos**. Os Workers continuam `crm-api` e `crm-web` (mudar o nome quebraria os endereços publicados).
